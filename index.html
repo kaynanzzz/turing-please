@@ -1,0 +1,1447 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a120c">
+<meta name="description" content="Turing, Please - protótipo de jogo educacional sobre Decidibilidade em Teoria da Computação.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Turing, Please - Departamento de Verificação Algorítmica">
+<meta property="og:description" content="Inspecione algoritmos e carimbe: PARA ou LOOP? Protótipo de jogo sobre Decidibilidade (Teoria da Computação).">
+<meta name="twitter:card" content="summary">
+<title>Turing, Please</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230a120c'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%2360ff82' font-family='monospace' font-weight='bold'%3ETP%3C/text%3E%3C/svg%3E">
+<style>
+:root{
+  --ink:#261e16; --paper:#e0cea0; --paper2:#eee0ba; --paperd:#bea97a; --desk:#3a2c22;
+  --metal:#4a4e4a; --metald:#2e322e; --crt:#0a120c; --phos:#60ff82; --phosd:#30884a;
+  --amber:#f0be50; --red:#be2424; --green:#248c40; --white:#f0f0eb; --bad:#ff6054;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#120e0a;color:var(--white);
+  font-family:"Courier New",ui-monospace,Menlo,Consolas,"Liberation Mono",monospace}
+button{font:inherit;cursor:pointer;color:inherit}
+button:disabled{cursor:default}
+#app{position:relative;height:100vh;height:100dvh;overflow:hidden;background:#120e0a}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column}
+.hidden{display:none!important}
+.scroll{overflow:auto}
+.crt::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:50;
+  background:repeating-linear-gradient(to bottom,rgba(0,0,0,.14) 0 1px,transparent 1px 3px)}
+
+/* ---------- botões genéricos ---------- */
+.btn{border:3px solid var(--phos);background:#143a22;color:var(--phos);font-weight:bold;
+  padding:12px 18px;border-radius:8px;font-size:16px;letter-spacing:.5px}
+.btn:hover:not(:disabled){background:#1e5a34}
+.btn.amber{border-color:var(--amber);background:#40300c;color:var(--amber)}
+.btn.amber:hover:not(:disabled){background:#5e4614}
+.btn.ghost{border-color:var(--phosd);background:transparent;color:var(--phos);font-weight:normal;padding:8px 12px;font-size:14px}
+.btn.ghost:hover{background:#10281a}
+.btn.small{padding:6px 10px;font-size:13px}
+.btn kbd,.k{font-size:11px;opacity:.75;font-weight:normal;margin-left:6px}
+
+/* ---------- tela inicial ---------- */
+#s-title{align-items:center;justify-content:center;padding:16px;overflow:auto;
+  background:radial-gradient(ellipse at center,#1d2a20 0,#0a0f0b 75%)}
+.panel-crt{position:relative;width:min(860px,100%);background:var(--crt);border:4px solid var(--phosd);
+  border-radius:18px;padding:26px 22px 22px;text-align:center;margin:auto}
+.badge{display:inline-block;border:2px dashed var(--amber);color:var(--amber);padding:3px 10px;
+  font-size:12px;font-weight:bold;letter-spacing:1px;border-radius:4px;margin-bottom:10px}
+h1.logo{margin:6px 0 4px;font-size:clamp(34px,8vw,72px);color:var(--phos);letter-spacing:2px;
+  text-shadow:3px 3px 0 var(--phosd),0 0 18px rgba(96,255,130,.45);line-height:1}
+.sub{color:var(--amber);font-weight:bold;font-size:clamp(12px,2.6vw,20px);margin:6px 0 14px}
+.rule{height:2px;background:var(--phosd);margin:12px auto;width:90%}
+.intro{color:var(--white);font-size:clamp(13px,2.4vw,17px);line-height:1.6;margin:8px 0}
+.intro .g{color:var(--phos)} .intro .r{color:#ff8a7a}
+.menu{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:18px auto 8px;max-width:640px}
+.menu .btn{padding:14px 10px}
+.menu .wide{grid-column:1/-1}
+.seqline{color:var(--amber);font-size:13px;margin:10px 0 2px}
+.fine{color:var(--phosd);font-size:12px;margin:6px 0}
+.tape{display:flex;justify-content:center;gap:0;margin:14px 0 0;overflow:hidden;position:relative}
+.tape span{width:34px;height:34px;flex:none;background:var(--paper);color:var(--ink);border:2px solid var(--ink);
+  display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:18px}
+.tapehead{position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:0;height:0;
+  border-left:9px solid transparent;border-right:9px solid transparent;border-top:12px solid var(--red)}
+@media(max-width:560px){.menu{grid-template-columns:1fr}.tape span:nth-child(n+9){display:none}}
+
+/* ---------- tela de jogo ---------- */
+#s-play{background:linear-gradient(#3a2c22,#2c2119)}
+.hud{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;background:#141614;
+  border-bottom:3px solid var(--phosd);padding:8px 14px;color:var(--phos);font-weight:bold;font-size:14px}
+.hud .grow{flex:1}
+.hud .tlow{color:var(--amber)}
+.hud .tcrit{color:#ff5046}
+.hud .am{color:var(--amber)}
+.infr{display:inline-flex;gap:4px;vertical-align:middle}
+.infr i{display:inline-block;width:22px;height:22px;border:2px solid var(--phosd);background:#14281a;font-style:normal;
+  text-align:center;line-height:18px;font-size:14px}
+.infr i.on{border-color:var(--red);background:#3c1414;color:#ff5a50}
+.desk{flex:1;min-height:0;display:grid;grid-template-columns:290px minmax(0,1fr) 290px;gap:12px;padding:12px}
+.center{min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:10px;padding:4px 4px 16px;
+  background:#2a4036;border:4px solid #18261f;border-radius:8px}
+.tools{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;width:100%;padding:6px 6px 0}
+.tools .btn{padding:5px 9px;font-size:13px}
+.docwrap{position:relative;width:min(100%,440px);flex:none}
+
+/* manual */
+.manual{display:flex;flex-direction:column;min-height:0;background:#60241e;border:3px solid #3a1612;border-radius:8px;padding:10px}
+.manual h3{margin:0 0 8px;text-align:center;font-size:15px;color:var(--paper)}
+.mtabs{display:flex;gap:4px;margin-bottom:-2px;position:relative;z-index:1}
+.mtabs button{flex:1;border:2px solid var(--ink);border-bottom:none;border-radius:6px 6px 0 0;background:#aa966c;color:var(--ink);
+  padding:6px 2px;font-size:12px}
+.mtabs button.on{background:var(--paper2);font-weight:bold}
+.mpage{background:var(--paper2);color:var(--ink);border:2px solid var(--ink);padding:12px;flex:1;overflow:auto;font-size:14px;line-height:1.5}
+.mpage h4{margin:0 0 8px;color:var(--red);font-size:14px}
+.mpage ul{margin:0;padding-left:18px}.mpage li{margin-bottom:8px}
+.mclose{display:none}
+
+/* ficha */
+.paper{position:relative;background:var(--paper);color:var(--ink);border:3px solid var(--paperd);
+  box-shadow:6px 8px 0 rgba(0,0,0,.35);padding:0 0 14px;
+  background-image:radial-gradient(rgba(120,95,50,.13) 1px,transparent 1.2px);background-size:7px 7px}
+.paper.urgent{outline:4px solid #ff6a3c;animation:pulseU 1s infinite alternate}
+@keyframes pulseU{from{outline-color:#ff463c}to{outline-color:#ffb43c}}
+.p-head{background:#3e342a;color:var(--paper);text-align:center;font-weight:bold;font-size:13px;padding:8px}
+.p-head.urgent{background:#962020}
+.p-meta{display:flex;justify-content:space-between;font-weight:bold;font-size:12px;padding:8px 12px 4px;border-bottom:2px solid var(--ink);margin:0 12px}
+.p-title{margin:8px 12px 6px;font-size:17px}
+.p-body{margin:0 12px;background:var(--paper2);border:2px solid var(--ink);padding:8px}
+.p-q{margin:10px 12px 0;border:2px solid var(--ink);padding:8px;font-size:15px;line-height:1.4}
+.p-q b{color:var(--red);font-size:12px;display:block}
+.parecer{position:relative;margin:12px 12px 0;height:104px;border:2px dashed var(--ink);display:flex;align-items:flex-start;justify-content:center}
+.parecer .ph{font-size:11px;color:#8a7648;margin-top:6px}
+.dfa svg{width:100%;height:auto;display:block}
+.dfacap{font-size:12px;font-weight:bold;margin-bottom:2px}
+.dfanote{font-size:11px;margin-top:2px}
+.tapebox{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:14px;font-weight:bold}
+.tapebox span.c{display:inline-flex;width:30px;height:30px;border:2px solid var(--ink);background:var(--paper);align-items:center;justify-content:center;font-size:18px}
+.code{background:var(--crt);border:2px solid var(--phosd);color:var(--phos);padding:8px 8px 8px;font-size:14px;line-height:1.55;overflow:auto}
+.code .lab{color:var(--phosd);font-size:10px;display:block;margin-bottom:2px}
+.code .ln{color:var(--phosd);margin-right:10px;user-select:none}
+.code .cm{color:var(--phosd)}
+.code pre{margin:0;font:inherit;white-space:pre}
+.cfg{background:var(--crt);border:2px solid var(--phosd);color:var(--phos);padding:14px 16px;font-size:17px;font-weight:bold;line-height:1.7;white-space:pre}
+.eq{display:flex;align-items:center;justify-content:center;gap:16px;margin:6px 0}
+.eq .m{border:3px double var(--ink);background:var(--paper);padding:14px 22px;font-size:22px;font-weight:bold}
+.eq .x{color:var(--red);font-size:24px;font-weight:bold}
+.para{font-size:14px;line-height:1.45;margin:6px 0 0}
+.mark{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(var(--rot,0deg));
+  border:4px solid;padding:8px 12px;font-weight:bold;font-size:19px;white-space:nowrap;border-radius:6px;
+  background:rgba(255,255,255,.12);mix-blend-mode:multiply;opacity:.9;animation:thump .25s ease-out}
+.mark.halt{color:var(--green);border-color:var(--green)} .mark.loop{color:var(--red);border-color:var(--red)}
+@keyframes thump{from{transform:translate(-50%,-50%) rotate(var(--rot,0deg)) scale(1.7);opacity:0}}
+.tool{position:absolute;left:50%;bottom:30px;width:150px;margin-left:-75px;z-index:5;pointer-events:none;
+  display:flex;flex-direction:column;align-items:center;animation:drop .95s ease-in-out forwards}
+.tool .knob{width:72px;height:32px;border-radius:16px;background:#96684a;border:2px solid #462c1a}
+.tool .neck{width:26px;height:30px;background:#785032}
+.tool .base{width:150px;padding:9px 0;text-align:center;color:#fff;font-weight:bold;font-size:12px;border:3px solid #141414;border-radius:6px;line-height:1.4}
+.tool.halt .base{background:var(--green)} .tool.loop .base{background:var(--red)}
+@keyframes drop{0%{transform:translateY(-300px)}30%{transform:translateY(0)}58%{transform:translateY(0)}100%{transform:translateY(-300px);opacity:0}}
+.slidein{animation:sin .5s cubic-bezier(.2,.8,.2,1)}
+@keyframes sin{from{transform:translateY(-110%);opacity:.3}}
+.slideout{animation:sout .6s ease-in forwards}
+@keyframes sout{to{transform:translateY(120%) rotate(4deg);opacity:0}}
+.hint{width:min(100%,440px);background:#fae678;color:var(--ink);border:2px solid #967828;padding:8px 10px;font-size:13px;font-weight:bold;
+  box-shadow:3px 3px 0 rgba(0,0,0,.35)}
+
+/* relatório */
+.report{width:min(100%,440px);background:var(--crt);border:3px solid var(--phosd);border-radius:10px;padding:16px;color:var(--phos);
+  animation:sin .35s ease-out}
+.report h3{margin:0 0 10px;text-align:center;font-size:15px}
+.report .res{font-size:18px;font-weight:bold;text-align:center;margin:6px 0}
+.report .res.bad{color:var(--bad)}
+.report .ver{color:var(--amber);text-align:center;font-size:14px;margin:4px 0}
+.report .xtra{text-align:center;font-weight:bold;font-size:13px;margin:6px 0}
+.report .exp{border-top:1px solid var(--phosd);margin-top:10px;padding-top:10px;font-size:14px;line-height:1.55;color:#c8ffd4}
+.report .btn{width:100%;margin-top:14px}
+
+/* direita */
+.right{display:flex;flex-direction:column;gap:10px;min-height:0;overflow:auto;background:var(--metal);border:4px solid var(--metald);border-radius:8px;padding:10px}
+.stampbar{display:flex;flex-direction:column;gap:10px}
+.stampbtn{position:relative;border:3px solid #141414;border-radius:8px;padding:34px 8px 18px;color:#fff;font-weight:bold;font-size:17px;line-height:1.35;
+  text-shadow:1px 1px 0 rgba(0,0,0,.5);transition:transform .08s}
+.stampbtn::before{content:"";position:absolute;left:50%;top:-4px;width:70px;height:26px;margin-left:-35px;background:#96684a;border:2px solid #462c1a;border-radius:14px 14px 4px 4px}
+.stampbtn.halt{background:var(--green)} .stampbtn.loop{background:var(--red)}
+.stampbtn:hover:not(:disabled){transform:translateY(-2px);filter:brightness(1.12)}
+.stampbtn:active:not(:disabled){transform:translateY(3px)}
+.stampbtn:disabled{filter:grayscale(.6) brightness(.7)}
+.stampbtn .k{position:absolute;left:8px;top:6px;color:var(--amber)}
+.sidepanel{background:var(--metald);border:3px solid #141614;border-radius:8px;padding:10px;font-size:13px}
+.sidepanel h4{margin:0 0 8px;text-align:center;color:var(--amber);font-size:13px}
+.vrow{position:relative;display:flex;justify-content:space-between;align-items:center;border:2px solid #141614;background:#141814;
+  border-radius:5px;padding:7px 10px;margin-bottom:6px;width:100%;overflow:hidden;font-weight:bold;color:#fff;font-size:14px}
+.vrow .bar{position:absolute;left:0;top:0;bottom:0;opacity:.9;transition:width .15s}
+.vrow.halt .bar{background:var(--green)} .vrow.loop .bar{background:var(--red)}
+.vrow span{position:relative;text-shadow:1px 1px 0 #000}
+.vrow:hover{border-color:#fff}
+.vtimer{width:100%;padding:8px;border:2px solid #141614;border-radius:6px;background:#323632;color:#fff;font-size:13px;font-weight:bold}
+.vtimer.run{background:#784614;font-size:17px}
+.vtimer.hot{background:#a02820}
+.vsmall{display:flex;gap:6px;margin-top:6px}.vsmall button{flex:1;border:2px solid #141614;background:#323632;border-radius:5px;padding:5px;font-size:12px;color:#fff}
+.combo{font-size:30px;font-weight:bold;text-align:center;margin:6px 0 2px}
+.combo.on{color:var(--phos)} .combo.off{color:var(--phosd)}
+.keys{font-size:11px;color:#c8bfa0;text-align:center;line-height:1.6}
+
+/* toast */
+.toast{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:200;background:#781818;border:2px solid #ff7868;
+  padding:10px 16px;border-radius:6px;font-weight:bold;font-size:14px;max-width:92vw;text-align:center}
+
+/* ---------- telas finais ---------- */
+#s-end,#s-fired{align-items:center;padding:14px;background:#08100a;overflow:auto}
+.term{position:relative;width:min(860px,100%);margin:auto;background:var(--crt);border:3px solid var(--phosd);border-radius:16px;padding:22px 24px;color:var(--phos)}
+.term h2{margin:0 0 10px;font-size:clamp(15px,3vw,20px);text-align:center}
+.term hr{border:0;height:2px;background:var(--phosd);margin:10px 0 14px}
+.term p,.term li{font-size:clamp(13px,2.4vw,16px);line-height:1.6;margin:0 0 10px}
+.term .am{color:var(--amber)} .term .wh{color:var(--white)} .term .bad{color:var(--bad)}
+.term ul{margin:0 0 10px;padding-left:20px}
+.term .nav{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:14px}
+.perf{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:10px}
+.perf td{padding:3px 6px;border-bottom:1px solid #1c3a26}
+.perf td:last-child{text-align:right;font-weight:bold}
+.ok{color:var(--phos)} .er{color:var(--bad)} .pd{color:var(--amber)} .nn{color:var(--phosd)}
+.foot-note{margin-top:10px;font-size:12px;color:var(--phosd);text-align:center}
+
+/* ---------- Conhecimento ---------- */
+#s-know{background:#1b1510}
+.khead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 14px;background:#141614;border-bottom:3px solid var(--phosd)}
+.khead h2{margin:0;font-size:clamp(15px,3vw,20px);color:var(--phos);flex:1}
+.kbody{flex:1;min-height:0;display:grid;grid-template-columns:230px minmax(0,1fr)}
+.knav{background:#241c14;border-right:3px solid #120e0a;padding:10px;overflow:auto;display:flex;flex-direction:column;gap:6px}
+.knav button{text-align:left;border:2px solid var(--phosd);background:transparent;color:var(--phos);padding:8px 10px;border-radius:6px;font-size:13px}
+.knav button.on{background:#143a22;font-weight:bold}
+.knav .grp{color:var(--amber);font-size:11px;font-weight:bold;margin-top:8px;letter-spacing:1px}
+.kmain{overflow:auto;padding:16px}
+.kpage{background:var(--paper2);color:var(--ink);border:3px solid var(--paperd);max-width:820px;margin:0 auto;padding:18px 22px;font-size:15px;line-height:1.65}
+.kpage h3{margin:0 0 4px;color:var(--red);font-size:20px}
+.kpage h4{margin:16px 0 4px;font-size:16px}
+.kpage p{margin:6px 0}
+.kpage ul{margin:6px 0 6px;padding-left:22px}.kpage li{margin-bottom:5px}
+.kpage code,.kpage .ex{font-family:inherit}
+.kpage code{background:#d4c28e;padding:0 4px;border-radius:3px}
+.ex{display:block;background:#f6ecce;border-left:5px solid var(--green);padding:8px 12px;margin:8px 0;font-size:14px}
+.ex b.t{color:var(--green)}
+.warn{display:block;background:#f6e0d6;border-left:5px solid var(--red);padding:8px 12px;margin:8px 0;font-size:14px}
+.lvl{display:inline-block;background:var(--ink);color:var(--paper);padding:1px 8px;font-size:12px;border-radius:3px;margin-bottom:6px}
+.kpage table{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}
+.kpage th,.kpage td{border:1px solid var(--ink);padding:5px 7px;text-align:left;vertical-align:top}
+.kpage th{background:#cbb98a}
+.dfademo svg{max-width:420px;width:100%;display:block;margin:6px 0}
+.dfademo input{font:inherit;font-size:16px;padding:6px 8px;border:2px solid var(--ink);background:#fff;width:180px;letter-spacing:2px}
+.dfademo .out{margin-top:8px;font-weight:bold;font-size:14px;word-break:break-word}
+.refs li{margin-bottom:10px}
+@media(max-width:820px){
+  .kbody{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
+  .knav{flex-direction:row;flex-wrap:nowrap;overflow-x:auto;border-right:0;border-bottom:3px solid #120e0a}
+  .knav button{white-space:nowrap}.knav .grp{display:none}
+  .kpage{padding:14px 14px}
+}
+
+/* ---------- quiz ---------- */
+.qprog{font-size:12px;font-weight:bold;color:#6e5a30;margin-bottom:6px}
+.qopt{display:block;width:100%;text-align:left;margin:8px 0;padding:10px 12px;border:2px solid var(--ink);background:#f6ecce;color:var(--ink);border-radius:6px;font-size:14px;line-height:1.4}
+.qopt:hover:not(:disabled){background:#fff6d8}
+.qopt.right{background:#c8e8c8;border-color:var(--green);font-weight:bold}
+.qopt.wrong{background:#f4cfc6;border-color:var(--red)}
+.qexp{margin-top:10px;padding:10px 12px;border-left:5px solid var(--amber);background:#f6ecce;font-size:14px}
+.qscore{font-size:34px;font-weight:bold;color:var(--green);text-align:center;margin:10px 0}
+.kpage .btn{margin-top:10px}
+.qrbox{background:#fff;display:inline-block;padding:10px;border-radius:6px;margin:6px 0}
+.qrbox canvas{display:block}
+
+/* ---------- modal de instruções ---------- */
+.modal{position:fixed;inset:0;z-index:150;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:14px}
+.modal .box{width:min(640px,100%);max-height:92vh;overflow:auto;background:var(--crt);border:3px solid var(--phosd);border-radius:12px;padding:18px 20px;color:var(--phos)}
+.modal h2{margin:0 0 8px;font-size:18px;text-align:center}
+.modal p,.modal li{font-size:14px;line-height:1.55;margin:0 0 8px}
+.modal ul{padding-left:20px;margin:0 0 10px}
+.modal .am{color:var(--amber)} .modal .wh{color:var(--white)}
+.modal kbd{background:#143a22;border:1px solid var(--phosd);border-radius:3px;padding:0 5px;font-family:inherit;font-size:12px}
+
+/* ---------- paradoxo / glitch ---------- */
+#glitch{position:fixed;inset:0;z-index:120;display:none;align-items:center;justify-content:center;pointer-events:all;overflow:hidden}
+#glitch.on{display:flex}
+#glitch .band{position:relative;width:100%;background:rgba(120,0,0,.72);padding:22px 12px;text-align:center}
+#glitch h2{margin:0;font-size:clamp(22px,6vw,46px);color:#ffeaea;text-shadow:3px 0 #ff0050,-3px 0 #00ffe0;animation:jit .12s infinite}
+#glitch h3{margin:8px 0 12px;font-size:clamp(13px,3.2vw,26px);color:var(--amber)}
+#glitch p{margin:4px 0;font-size:clamp(12px,2.6vw,19px);font-weight:bold;opacity:0;transition:opacity .3s}
+#glitch p.show{opacity:1}
+#glitch .noise{position:absolute;pointer-events:none}
+@keyframes jit{0%{transform:translate(0,0)}25%{transform:translate(-4px,2px)}50%{transform:translate(3px,-2px)}75%{transform:translate(-2px,-3px)}100%{transform:translate(4px,1px)}}
+#app.glitching #s-play{animation:gl .18s infinite;filter:saturate(1.6) contrast(1.2)}
+@keyframes gl{0%{transform:translate(0,0);filter:hue-rotate(0)}20%{transform:translate(-9px,3px);filter:hue-rotate(60deg)}
+ 40%{transform:translate(8px,-4px);filter:hue-rotate(-40deg)}60%{transform:translate(-5px,-2px) skewX(2deg)}80%{transform:translate(6px,5px)}100%{transform:translate(0,0)}}
+#app.shake{animation:shake .3s}
+@keyframes shake{0%,100%{transform:translate(0)}20%{transform:translate(-6px,3px)}40%{transform:translate(6px,-3px)}60%{transform:translate(-4px,-2px)}80%{transform:translate(4px,2px)}}
+#confetti{position:fixed;inset:0;z-index:110;pointer-events:none}
+
+/* ---------- celular / telas estreitas ---------- */
+@media(max-width:979px){
+  .desk{display:flex;flex-direction:column;overflow:auto;padding:8px 8px 150px;gap:8px}
+  .center{overflow:visible;background:#2a4036;flex:none}
+  .manual{display:none}
+  .manual.open{display:flex;position:fixed;inset:56px 8px 150px 8px;z-index:60;box-shadow:0 0 0 100vmax rgba(0,0,0,.6)}
+  .mclose{display:block;margin-top:8px}
+  .right{overflow:visible;flex:none}
+  .stampbar{position:fixed;left:0;right:0;bottom:0;z-index:40;flex-direction:row;gap:8px;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:#2e322e;border-top:3px solid #141614}
+  .stampbtn{flex:1;padding:22px 6px 10px;font-size:14px}
+  .stampbtn::before{top:-6px;width:50px;height:18px;margin-left:-25px}
+  .stampbtn .k{display:none}
+  .keys{display:none}
+  .hud{font-size:12px;gap:4px 12px;padding:6px 10px}
+  .tools .btn.mbtn{display:inline-block}
+}
+@media(min-width:980px){.tools .btn.mbtn{display:none}}
+@media(max-width:979px) and (max-height:520px){   /* celular deitado */
+  .stampbar{padding:6px 10px}.stampbtn{padding:12px 6px;font-size:13px}.stampbtn::before{display:none}.desk{padding-bottom:70px}
+}
+@media(max-height:560px) and (min-width:980px){.stampbtn{padding:26px 8px 10px}}
+</style>
+</head>
+<body>
+<div id="app" class="crt">
+
+  <!-- ===== TELA INICIAL ===== -->
+  <section id="s-title" class="screen">
+    <div class="panel-crt">
+      <div class="badge">PROTÓTIPO v0.1 - PROPOSTA DE GAMIFICAÇÃO</div>
+      <h1 class="logo">TURING, PLEASE</h1>
+      <div class="sub">DEPARTAMENTO DE VERIFICAÇÃO ALGORÍTMICA</div>
+      <div class="rule"></div>
+      <p class="intro">Bem-vindo, Inspetor. Fichas com algoritmos, autômatos e problemas de decisão chegarão à sua mesa.
+        Consulte o Manual e decida:</p>
+      <p class="intro"><span class="g">[1] carimbo VERDE</span> &rarr; DECIDÍVEL / PARA<br>
+        <span class="r">[2] carimbo VERMELHO</span> &rarr; LOOP / INDECIDÍVEL</p>
+      <p class="intro">Acertos rendem créditos. 3 infrações = demissão. O turno dura 10 minutos.<br>Glória ao algoritmo que sempre para.</p>
+      <div class="menu">
+        <button class="btn" id="bClassic">TURNO CLÁSSICO<kbd>[Enter]</kbd></button>
+        <button class="btn amber" id="bPresent">MODO APRESENTAÇÃO<kbd>[P]</kbd></button>
+        <button class="btn ghost" id="bKnow">&#128218; CONHECIMENTO<kbd>[C]</kbd></button>
+        <button class="btn ghost" id="bHow">&#10067; COMO JOGAR<kbd>[I]</kbd></button>
+        <button class="btn ghost wide" id="bQR">&#128241; JOGAR NO CELULAR (QR CODE)<kbd>[Q]</kbd></button>
+        <button class="btn amber wide hidden" id="bFeed">&#9998; AVALIAR O PROTÓTIPO</button>
+      </div>
+      <div class="seqline" id="seqline"></div>
+      <div class="fine">Modo apresentação: sem timer e sem demissão, votação da plateia, dicas livres, navegação entre fichas.</div>
+      <div class="tape" id="tape"><div class="tapehead"></div></div>
+      <div class="fine" style="margin-top:12px">Protótipo educacional - Teoria da Computação / UNIFAP. Ainda não validado com usuários.
+        &nbsp;[M] som &nbsp;[F] tela cheia</div>
+    </div>
+  </section>
+
+  <!-- ===== CONHECIMENTO ===== -->
+  <section id="s-know" class="screen hidden">
+    <div class="khead"><button class="btn ghost small" id="kBack">&larr; Voltar</button><h2>&#128218; CONHECIMENTO - Decidibilidade em linguagem simples</h2></div>
+    <div class="kbody"><nav class="knav" id="knav"></nav><div class="kmain" id="kmain"></div></div>
+  </section>
+
+  <!-- ===== JOGO ===== -->
+  <section id="s-play" class="screen hidden">
+    <header class="hud" id="hud"></header>
+    <main class="desk">
+      <aside class="manual" id="manual">
+        <h3>MANUAL DO INSPETOR</h3>
+        <div class="mtabs" id="mtabs"></div>
+        <div class="mpage" id="mpage"></div>
+        <button class="btn mclose" id="mclose">Fechar manual</button>
+      </aside>
+      <div class="center" id="center">
+        <div class="tools" id="tools"></div>
+        <div class="docwrap" id="docwrap">
+          <article class="paper" id="doc"></article>
+          <div class="report hidden" id="feedback"></div>
+        </div>
+        <div class="hint hidden" id="hint"></div>
+      </div>
+      <aside class="right">
+        <div class="stampbar">
+          <button class="stampbtn halt" id="bHalt"><span class="k">[1]</span>DECIDÍVEL<br>/ PARA</button>
+          <button class="stampbtn loop" id="bLoop"><span class="k">[2]</span>LOOP /<br>INDECIDÍVEL</button>
+        </div>
+        <div class="sidepanel" id="panel"></div>
+        <div class="keys" id="keys"></div>
+      </aside>
+    </main>
+  </section>
+
+  <!-- ===== FIM / DEMISSÃO ===== -->
+  <section id="s-end" class="screen hidden"><div class="term" id="endbox"></div></section>
+  <section id="s-fired" class="screen hidden"><div class="term" id="firedbox"></div></section>
+
+  <!-- ===== PARADOXO ===== -->
+  <div id="glitch"><div class="band">
+    <h2>PARADOXO LÓGICO DETECTADO</h2>
+    <h3>&mdash; CONTRADIÇÃO DE TURING &mdash;</h3>
+    <p>H(D) = PARA &nbsp;&rarr; D entra em loop &nbsp;(H errou)</p>
+    <p>H(D) = LOOP &rarr; D para &nbsp;(H errou)</p>
+    <p>CONCLUSÃO: o verificador universal H não pode existir.</p>
+  </div></div>
+
+  <div class="modal hidden" id="modal"><div class="box" id="modalbox"></div></div>
+  <canvas id="confetti"></canvas>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* =========================================================================
+   CONFIGURAÇÃO (edite aqui depois de publicar o jogo)
+   PUBLIC_URL   : endereço público do jogo; se vazio, usa o endereço da página aberta.
+   FEEDBACK_URL : link do formulário de avaliação (ex.: Google Forms). Vazio = botão oculto.
+   ========================================================================= */
+var CONFIG = { PUBLIC_URL: '', FEEDBACK_URL: '' };
+
+/* =========================================================================
+   Utilidades
+   ========================================================================= */
+var $ = function(s, r){ return (r||document).querySelector(s); };
+var $$ = function(s, r){ return Array.prototype.slice.call((r||document).querySelectorAll(s)); };
+function esc(s){ return String(s).replace(/[&<>]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;'}[c]; }); }
+function pad2(n){ return (n<10?'0':'')+n; }
+function mmss(s){ s=Math.max(0,Math.floor(s)); return pad2(Math.floor(s/60))+':'+pad2(s%60); }
+var LABEL_HALT = 'DECIDÍVEL / PARA', LABEL_LOOP = 'LOOP / INDECIDÍVEL';
+
+/* =========================================================================
+   Áudio sintetizado (WebAudio) - falha em silêncio se não houver suporte
+   ========================================================================= */
+var Snd = (function(){
+  var ctx = null, muted = false;
+  function ac(){
+    if (ctx === null){ try { ctx = new (window.AudioContext||window.webkitAudioContext)(); } catch(e){ ctx = false; } }
+    if (ctx && ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+  function tone(f,d,v,type,slide,at){
+    var c = ac(); if (!c || muted) return;
+    var t = c.currentTime + (at||0), o = c.createOscillator(), g = c.createGain();
+    o.type = type||'sine'; o.frequency.setValueAtTime(f,t);
+    if (slide) o.frequency.linearRampToValueAtTime(Math.max(20,f+slide), t+d);
+    g.gain.setValueAtTime(v||.2,t); g.gain.linearRampToValueAtTime(0.0001,t+d);
+    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t+d+.02);
+  }
+  function noise(d,v,at){
+    var c = ac(); if (!c || muted) return;
+    var n = Math.floor(c.sampleRate*d), b = c.createBuffer(1,n,c.sampleRate), a = b.getChannelData(0);
+    for (var i=0;i<n;i++) a[i] = (Math.random()*2-1)*(1-i/n);
+    var s = c.createBufferSource(), g = c.createGain(); s.buffer = b; g.gain.value = v||.2;
+    s.connect(g); g.connect(c.destination); s.start(c.currentTime+(at||0));
+  }
+  var S = {
+    click:function(){ tone(900,.03,.12,'square'); },
+    paper:function(){ noise(.16,.12); },
+    stamp:function(){ tone(130,.24,.6,'sine',-80); noise(.2,.3); },
+    ok:function(){ tone(660,.08,.22); tone(880,.14,.22,'sine',0,.08); },
+    bad:function(){ tone(150,.35,.3,'sawtooth',-60); },
+    start:function(){ tone(440,.08,.2,'square',0,0); tone(554,.08,.2,'square',0,.08); tone(660,.16,.2,'square',0,.16); },
+    alarm:function(){ for (var i=0;i<3;i++){ tone(880,.12,.2,'square',0,i*.24); tone(620,.12,.2,'square',0,i*.24+.12); } },
+    glitch:function(){ noise(.3,.3); tone(70,.3,.25,'square',200); },
+    tick:function(){ tone(1200,.04,.1,'square'); },
+    cheer:function(){ tone(523,.09,.2,'square',0,0); tone(659,.09,.2,'square',0,.09); tone(784,.09,.2,'square',0,.18); tone(1047,.28,.2,'square',0,.27); }
+  };
+  return {
+    play:function(n){ try { if (S[n]) S[n](); } catch(e){} },
+    toggle:function(){ muted = !muted; return muted; },
+    isMuted:function(){ return muted; }
+  };
+})();
+
+/* =========================================================================
+   Dados: diagramas e as 8 fichas
+   ========================================================================= */
+var DFA_1 = {
+  vb:'0 30 400 175', alt:'DFA de 3 estados: q0, q1 e q2 (final)',
+  caption:'DFA B  -  Alfabeto = {0,1}',
+  states:{ q0:[70,120,false], q1:[195,120,false], q2:[320,120,true] }, start:'q0',
+  edges:[ ['q0','q1','1',0], ['q1','q2','0',0], ['q0','q0','0',-1], ['q1','q1','1',-1], ['q2','q2','0,1',-1] ]
+};
+var DFA_3 = {
+  vb:'0 15 400 280', alt:'DFA de 4 estados em que o estado final q3 é inalcançável',
+  caption:'DFA B  -  Alfabeto = {0,1}',
+  states:{ q0:[100,100,false], q1:[280,100,false], q2:[100,212,false], q3:[280,212,true] }, start:'q0',
+  edges:[ ['q0','q1','0',-24], ['q1','q0','0',-24], ['q0','q0','1',-1], ['q1','q1','1',-1], ['q2','q3','0,1',0], ['q3','q3','0,1',1] ]
+};
+
+var CASES = [
+  { id:1, ref:'A_DFA', title:'Autômato Simples (A_DFA)', kind:'dfa', dfa:DFA_1, tape:'101',
+    question:'Este DFA aceita a cadeia 101?', answer:'halt', tab:0,
+    hint:'Simule o DFA: 1 leva q0 a q1, 0 leva a q2, 1 mantém q2. Terminou em estado final?',
+    expl:'Todo DFA lê a cadeia símbolo a símbolo e PARA após |w| passos: nunca entra em loop. Trace: q0 -1-> q1 -0-> q2 -1-> q2 (final), então aceita 101. A_DFA é DECIDÍVEL: basta simular o DFA sobre w.' },
+  { id:2, ref:'LOOP-01', title:'Loop Simples', kind:'code',
+    code:['x = 1','enquanto x > 0:','    x = x + 1','fim'],
+    question:'Este algoritmo termina?', answer:'loop', tab:1,
+    hint:'x só cresce a cada volta. A condição x > 0 chega a ficar falsa?',
+    expl:'x começa em 1 e só cresce, então x > 0 é sempre verdadeiro e o laço nunca termina. Este programa entra em LOOP infinito.' },
+  { id:3, ref:'E_DFA', title:'Linguagem Vazia (E_DFA)', kind:'dfa', dfa:DFA_3,
+    question:'É possível decidir se a linguagem deste DFA é vazia?', answer:'halt', tab:0,
+    hint:'Marque os estados alcançáveis a partir de q0. Algum deles é final?',
+    expl:'E_DFA é DECIDÍVEL: marque os estados alcançáveis a partir do inicial (busca em grafo, que é finita). Aqui o único estado final, q3, é inalcançável, então L(B) é vazia. O algoritmo sempre para.' },
+  { id:4, ref:'LOOP-02', title:'Busca Limitada', kind:'code',
+    code:['para i de 1 ate 1000:','    se i == 999:','        pare','fim_para','imprima("fim")'],
+    question:'Este código para em tempo finito?', answer:'halt', tab:1,
+    hint:'O laço tem limite fixo (1000 voltas). Isso garante que o programa termina?',
+    expl:'O laço tem limite fixo de 1000 iterações e ainda por cima para em i = 999. Qualquer laço com limite superior constante termina: DECIDÍVEL / PARA.' },
+  { id:5, ref:'A_CFG', title:'Gramática Livre de Contexto', kind:'cfg',
+    cfg:['G = ({S}, {a,b}, R, S)','','Regras R:','   S -> a S b','   S -> a b','','Cadeia: w = aabb'],
+    question:'É decidível se esta gramática gera aabb?', answer:'halt', tab:2,
+    hint:'Existe algoritmo (CYK) que sempre termina em CFGs. Derive: S => aSb => aabb.',
+    expl:'A_CFG é DECIDÍVEL: converta G para a forma normal de Chomsky e rode o algoritmo CYK (programação dinâmica), ou teste todas as derivações de até 2n-1 passos. Aqui: S -> aSb -> aabb. A gramática gera aabb.' },
+  { id:6, ref:'LOOP-03', title:'Busca sem Limite Superior', kind:'code',
+    code:['// busca contraexemplo, sem limite','n = 4','enquanto verdadeiro:','    se n nao e soma de 2 primos:','        pare','    n = n + 2'],
+    question:'Este algoritmo termina? Existe garantia de parada em tempo finito?', answer:'loop', tab:1,
+    hint:"Há limite superior? Algo garante que o 'pare' um dia acontece?",
+    expl:"Não há limite superior: o programa só para se existir um contraexemplo da conjectura de Goldbach (problema em aberto). Sem garantia de parada, trate como LOOP / INDECIDÍVEL. Em geral a parada é só semidecidível: simular revela o 'para', mas nunca o 'loop'." },
+  { id:7, ref:'EQ_TM', title:'Equivalência de TMs (EQ_TM)', kind:'eqtm',
+    para:'Verifique se duas Máquinas de Turing arbitrárias M1 e M2 reconhecem exatamente a mesma linguagem.\n\nProposta do estagiário: rodar M1 e M2 em todas as cadeias, uma por uma, e comparar.',
+    question:'Existe um algoritmo que sempre decide isso (para qualquer par M1, M2)?', answer:'loop', tab:3,
+    hint:'Pense em redução a partir de A_TM e no Teorema de Rice.',
+    expl:'EQ_TM é INDECIDÍVEL. Se existisse um decisor para EQ_TM, bastaria comparar M com uma máquina que rejeita tudo para decidir E_TM, e por redução A_TM, que é indecidível. (Teorema de Rice: propriedades não triviais de L(M) são indecidíveis.) A proposta do estagiário nunca termina, pois há infinitas cadeias.' },
+  { id:8, ref:'A_TM / HALT', title:'MÁQUINA D (A_TM)', kind:'machine_d', urgent:true,
+    para:'Este programa executa o Verificador Universal H sobre seu próprio código D. Se H disser que D para, D entra em loop infinito. Se H disser que D entra em loop, D para.',
+    code:['D(<M>):','  r = H(<M>, <M>)','  se r == PARA:','      loop_infinito()','  senao:  pare'],
+    question:'Carimbe o veredito: a MÁQUINA D (rodando sobre <D>) PARA ou ENTRA EM LOOP?', answer:'paradox', tab:3,
+    hint:'Suponha que H existe e rode D sobre <D>. Algum carimbo evita a contradição?', expl:'' }
+];
+
+var MANUAL_TABS = [
+  ['DFAs','REGRAS DE DFAs',[
+    'Um DFA lê a cadeia símbolo a símbolo, sem voltar atrás.',
+    'Com |w| = n, ele faz exatamente n passos e PARA. Um DFA nunca entra em loop.',
+    'A_DFA = {<B,w> | B aceita w} é DECIDÍVEL: simule B sobre w.',
+    'E_DFA = {<B> | L(B) é vazia} é DECIDÍVEL: marque os estados alcançáveis a partir do inicial (busca em grafo). Se nenhum estado final foi marcado, a linguagem é vazia.',
+    'Círculo duplo = estado final. Seta sem origem = estado inicial.']],
+  ['Loops','REGRAS DE LOOPS',[
+    'Se o número de iterações tem um limite constante, o programa PARA.',
+    'Se a condição do laço nunca se torna falsa (ex.: x só cresce e o teste é x > 0), há LOOP.',
+    'Sem limite superior e sem garantia de que o critério de parada ocorra, não há como saber: trate como LOOP / INDECIDÍVEL.',
+    "Um 'se ... pare' dentro de um laço limitado não muda nada: o limite já garante o fim."]],
+  ['CFGs','REGRAS DE CFGs',[
+    'A_CFG = {<G,w> | G gera w} é DECIDÍVEL.',
+    'Algoritmo CYK: converta G para a forma normal de Chomsky e use programação dinâmica sobre as subcadeias de w. Tempo O(n^3 |G|).',
+    'Alternativa: em FNC, toda derivação de w tem exatamente 2n-1 passos, então basta testar todas elas.',
+    'Gerar aabb com S -> aSb | ab: S => aSb => aabb.']],
+  ['Turing','TEOREMA DE TURING',[
+    'A_TM = {<M,w> | M aceita w} é INDECIDÍVEL (Turing, 1936). O mesmo vale para o Problema da Parada.',
+    'A_TM é reconhecível: simule M sobre w. Mas, se M entrar em loop, o simulador também.',
+    'Redução: se A_TM se reduz a P, então P é indecidível. Ex.: E_TM, EQ_TM, REGULAR_TM.',
+    'Teorema de Rice: toda propriedade não trivial da linguagem de uma TM é indecidível.',
+    'A prova usa autorreferência (diagonalização): a máquina D.']]
+];
+
+/* =========================================================================
+   Desenho dos diagramas (SVG) - porte do desenho em pygame
+   ========================================================================= */
+function dfaSVG(d, id){
+  var R = 22, A = '#261e16', RED = '#be2424', st = d.states;
+  var s = '<svg viewBox="'+d.vb+'" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="'+esc(d.alt)+'">';
+  s += '<defs><marker id="ah'+id+'" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="'+A+'"/></marker></defs>';
+  var p0 = st[d.start];
+  s += '<line x1="'+(p0[0]-R-38)+'" y1="'+p0[1]+'" x2="'+(p0[0]-R-1)+'" y2="'+p0[1]+'" stroke="'+A+'" stroke-width="2" marker-end="url(#ah'+id+')"/>';
+  function label(x,y,t){ return '<text x="'+x+'" y="'+y+'" fill="'+RED+'" font-family="monospace" font-weight="bold" font-size="15" text-anchor="middle" dominant-baseline="middle">'+esc(t)+'</text>'; }
+  d.edges.forEach(function(e){
+    var a = st[e[0]], b = st[e[1]], lab = e[2], bend = e[3];
+    if (e[0] === e[1]){
+      var dd = bend, x = a[0], y = a[1];
+      var q0 = [x-R*.6, y+dd*R*.8], q1 = [x-R*1.5, y+dd*R*2.6], q2 = [x+R*1.5, y+dd*R*2.6], q3 = [x+R*.6, y+dd*R*.8];
+      s += '<path d="M'+q0+' C'+q1+' '+q2+' '+q3+'" fill="none" stroke="'+A+'" stroke-width="2" marker-end="url(#ah'+id+')"/>';
+      s += label(x, y+dd*(R*2+11), lab);
+    } else {
+      var ax=a[0], ay=a[1], bx=b[0], by=b[1], dx=bx-ax, dy=by-ay, L=Math.hypot(dx,dy)||1, ux=dx/L, uy=dy/L, nx=-uy, ny=ux;
+      var cx=(ax+bx)/2+nx*bend*2, cy=(ay+by)/2+ny*bend*2;
+      var un = function(px,py,qx,qy){ var k=Math.hypot(qx-px,qy-py)||1; return [(qx-px)/k,(qy-py)/k]; };
+      var sv = un(ax,ay,cx,cy), ev = un(bx,by,cx,cy);
+      var S0 = [ax+sv[0]*R, ay+sv[1]*R], E0 = [bx+ev[0]*R, by+ev[1]*R];
+      s += '<path d="M'+S0+' Q'+cx+','+cy+' '+E0+'" fill="none" stroke="'+A+'" stroke-width="2" marker-end="url(#ah'+id+')"/>';
+      var mx = .25*S0[0]+.5*cx+.25*E0[0], my = .25*S0[1]+.5*cy+.25*E0[1], sg = bend>0?1:-1;
+      s += label(mx+nx*sg*12, my+ny*sg*12, lab);
+    }
+  });
+  Object.keys(st).forEach(function(n){
+    var v = st[n];
+    s += '<circle cx="'+v[0]+'" cy="'+v[1]+'" r="'+R+'" fill="#eee0ba" stroke="'+A+'" stroke-width="2"/>';
+    if (v[2]) s += '<circle cx="'+v[0]+'" cy="'+v[1]+'" r="'+(R-5)+'" fill="none" stroke="'+A+'" stroke-width="2"/>';
+    s += '<text x="'+v[0]+'" y="'+v[1]+'" fill="'+A+'" font-family="monospace" font-weight="bold" font-size="15" text-anchor="middle" dominant-baseline="middle">'+n+'</text>';
+  });
+  return s + '</svg>';
+}
+
+function codeHTML(lines, label){
+  var h = '<div class="code"><span class="lab">'+(label||'PSEUDOCÓDIGO')+'</span>';
+  lines.forEach(function(l,i){
+    h += '<pre><span class="ln">'+pad2(i+1)+'</span>'+(/^\s*\/\//.test(l)?'<span class="cm">'+esc(l)+'</span>':esc(l))+'</pre>';
+  });
+  return h + '</div>';
+}
+
+function docHTML(c){
+  var body = '';
+  if (c.kind === 'dfa'){
+    body = '<div class="dfacap">'+esc(c.dfa.caption)+'</div><div class="dfa">'+dfaSVG(c.dfa,'d'+c.id)+'</div>';
+    if (c.tape){
+      body += '<div class="tapebox">Entrada w:'+c.tape.split('').map(function(ch){ return '<span class="c">'+ch+'</span>'; }).join('')+'</div>';
+    }
+    body += '<div class="dfanote">(círculo duplo = estado final; seta solta = inicial)</div>';
+  } else if (c.kind === 'code'){
+    body = codeHTML(c.code);
+  } else if (c.kind === 'cfg'){
+    body = '<div class="cfg">'+esc(c.cfg.join('\n'))+'</div>';
+  } else if (c.kind === 'eqtm'){
+    body = '<div class="eq"><div class="m">M1</div><div class="x">=?</div><div class="m">M2</div></div>'+
+           '<div class="para" style="text-align:center;font-weight:bold">L(M1) =? L(M2)</div>'+
+           '<div class="para">'+esc(c.para).replace(/\n\n/g,'<br><br>')+'</div>';
+  } else if (c.kind === 'machine_d'){
+    body = '<div class="para" style="margin-bottom:8px">'+esc(c.para)+'</div>'+codeHTML(c.code);
+  }
+  return '<div class="p-head'+(c.urgent?' urgent':'')+'">'+(c.urgent?'!! FICHA URGENTE !!':'DEPTO. DE VERIFICAÇÃO ALGORÍTMICA')+'</div>'+
+    '<div class="p-meta"><span>FICHA Nº '+pad2(c.id)+'/08</span><span>REF: '+esc(c.ref)+'</span></div>'+
+    '<h2 class="p-title" style="'+(c.urgent?'color:var(--red)':'')+'">'+esc(c.title)+'</h2>'+
+    '<div class="p-body">'+body+'</div>'+
+    '<div class="p-q"><b>QUESTÃO:</b>'+esc(c.question)+'</div>'+
+    '<div class="parecer" id="parecer"><span class="ph">PARECER DO INSPETOR (carimbar aqui)</span></div>';
+}
+
+/* =========================================================================
+   Estado do jogo
+   ========================================================================= */
+var INFR_LIMIT = 3, TURN_SECONDS = 600, SEQ_SHORT = [0,3,5,6,7];
+var G = {
+  mode:'classic', presFull:false, state:'title', token:0,
+  order:[], pos:0, idx:0, score:0, infr:0, timeLeft:TURN_SECONDS, timeUsed:0,
+  results:[], phase:'idle', choice:null, lastCorrect:null,
+  combo:0, best:0, aud:0, votes:{halt:0,loop:0}, voteT:0,
+  hints:{}, showHint:false, audMsg:'', bonusMsg:'', tab:0, endPage:0, firedReason:'', escWarn:0, knowTab:'pre1'
+};
+
+function later(ms, fn){ var t = G.token; setTimeout(function(){ if (t === G.token) fn(); }, ms); }
+function show(name){
+  G.state = name;
+  $$('.screen').forEach(function(s){ s.classList.add('hidden'); });
+  $('#s-'+name).classList.remove('hidden');
+}
+function toast(msg, ms){
+  var t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t);
+  setTimeout(function(){ t.remove(); }, ms||2000);
+}
+function shake(){ var a = $('#app'); a.classList.remove('shake'); void a.offsetWidth; a.classList.add('shake'); setTimeout(function(){ a.classList.remove('shake'); }, 350); }
+
+/* =========================================================================
+   Confete
+   ========================================================================= */
+var cv = $('#confetti'), cx2 = cv.getContext('2d'), parts = [], raf = 0, lastT = 0;
+function sizeCanvas(){ cv.width = window.innerWidth; cv.height = window.innerHeight; }
+window.addEventListener('resize', sizeCanvas); sizeCanvas();
+function confetti(x, y, n){
+  var cols = ['#ff5a5a','#ffd250','#60ff82','#6ebeff','#ff8ce6','#f0f0eb'];
+  for (var i=0;i<n;i++){
+    var a = -Math.random()*Math.PI, sp = 180+Math.random()*520;
+    parts.push({x:x,y:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:1.4+Math.random()*1.2,c:cols[(Math.random()*cols.length)|0],s:4+Math.random()*5});
+  }
+  if (!raf){ lastT = performance.now(); raf = requestAnimationFrame(stepConfetti); }
+}
+function stepConfetti(now){
+  var dt = Math.min(.05,(now-lastT)/1000); lastT = now;
+  cx2.clearRect(0,0,cv.width,cv.height);
+  parts.forEach(function(p){ p.life -= dt; p.vx *= (1-.6*dt); p.vy += 900*dt; p.x += p.vx*dt; p.y += p.vy*dt;
+    cx2.fillStyle = p.c; cx2.fillRect(p.x,p.y,p.s,p.s/2+2); });
+  parts = parts.filter(function(p){ return p.life > 0 && p.y < cv.height+20; });
+  if (parts.length) raf = requestAnimationFrame(stepConfetti); else { raf = 0; cx2.clearRect(0,0,cv.width,cv.height); }
+}
+
+/* =========================================================================
+   Tela inicial
+   ========================================================================= */
+function renderTitle(){
+  $('#bFeed').classList.toggle('hidden', !CONFIG.FEEDBACK_URL);
+  $('#seqline').textContent = 'Sequência da apresentação: ' + (G.presFull ? 'COMPLETA (as 8 fichas)' : 'CURTA (fichas 1, 4, 6, 7, 8)') + '   [T] alterna';
+  $('#seqline').style.cursor = 'pointer';
+}
+$('#seqline').addEventListener('click', function(){ G.presFull = !G.presFull; Snd.play('click'); renderTitle(); });
+(function buildTape(){
+  var t = $('#tape'), syms = '01_', html = '';
+  for (var i=0;i<30;i++) html += '<span>'+syms[(i*7+((i/3)|0))%3]+'</span>';
+  var head = t.firstChild; t.innerHTML = html; t.insertBefore(head, t.firstChild);
+})();
+function goTitle(){ G.token++; $('#glitch').classList.remove('on'); $('#app').classList.remove('glitching'); stopGlitchTimers(); show('title'); renderTitle(); }
+
+/* =========================================================================
+   Início de partida e de ficha
+   ========================================================================= */
+function newGame(mode){
+  if (mode) G.mode = mode;
+  G.token++;
+  G.order = (G.mode === 'present' && !G.presFull) ? SEQ_SHORT.slice() : CASES.map(function(_,i){ return i; });
+  G.pos = 0; G.idx = G.order[0]; G.score = 0; G.infr = 0; G.timeLeft = TURN_SECONDS; G.timeUsed = 0;
+  G.results = CASES.map(function(){ return null; });
+  G.combo = 0; G.best = 0; G.aud = 0; G.hints = {}; G.escWarn = 0;
+  show('play'); Snd.play('start'); buildChrome(); startCase();
+}
+
+function buildChrome(){
+  var pres = G.mode === 'present', t = '';
+  t += '<button class="btn ghost mbtn" id="tManual">&#128214; Manual</button>';
+  if (pres) t += '<button class="btn ghost" id="tPrev" title="Ficha anterior [PgUp]">&#9664; Ficha</button><button class="btn ghost" id="tNext" title="Próxima ficha [PgDn]">Ficha &#9654;</button>';
+  if (pres) t += '<button class="btn ghost" id="tQR">&#128241; QR [Q]</button>';
+  t += '<button class="btn ghost" id="tHint">&#128161; Dica [H]</button>';
+  t += '<button class="btn ghost" id="tSnd">&#128266; [M]</button>';
+  t += '<button class="btn ghost" id="tFull">&#9974; [F]</button>';
+  t += '<button class="btn ghost" id="tMenu">&#9776; Menu</button>';
+  $('#tools').innerHTML = t;
+  if (pres){ $('#tPrev').onclick = function(){ goto(-1); }; $('#tNext').onclick = function(){ goto(1); }; }
+  $('#tManual').onclick = function(){ $('#manual').classList.add('open'); };
+  if (pres) $('#tQR').onclick = openQR;
+  $('#tHint').onclick = toggleHint;
+  $('#tSnd').onclick = toggleSound;
+  $('#tFull').onclick = toggleFull;
+  $('#tMenu').onclick = function(){ if (confirm('Voltar ao menu? O progresso desta partida será perdido.')) goTitle(); };
+  $('#mclose').onclick = function(){ $('#manual').classList.remove('open'); };
+  var keys = pres ? '[1]/[2] carimbos &middot; [A]/[D] votos &middot; [S] zera<br>[Espaço] cronômetro &middot; [PgUp]/[PgDn] fichas<br>[H] dica &middot; [&larr;][&rarr;] manual &middot; [Esc][Esc] menu'
+                  : '[1]/[2] carimbos &middot; [H] dica (-20)<br>[&larr;][&rarr;] manual &middot; [M] som &middot; [Esc][Esc] menu';
+  $('#keys').innerHTML = keys;
+  renderTabs();
+}
+
+function startCase(){
+  var c = CASES[G.idx]; G.token++;
+  G.phase = 'slidein'; G.choice = null; G.votes = {halt:0,loop:0}; G.voteT = 0; G.showHint = false; G.audMsg = ''; G.bonusMsg = '';
+  $('#feedback').classList.add('hidden');
+  var doc = $('#doc'); doc.classList.remove('hidden');
+  doc.className = 'paper slidein' + (c.urgent ? ' urgent' : '');
+  doc.innerHTML = docHTML(c);
+  $('#center').scrollTop = 0;
+  G.tab = c.tab; renderTabs(); renderHUD(); renderPanel(); renderHint(); setStamps(false);
+  Snd.play(c.urgent ? 'alarm' : 'paper');
+  later(500, function(){ G.phase = 'idle'; doc.classList.remove('slidein'); setStamps(true); });
+}
+
+function setStamps(on){ $('#bHalt').disabled = !on; $('#bLoop').disabled = !on; }
+
+/* =========================================================================
+   HUD, manual, painéis
+   ========================================================================= */
+function renderHUD(){
+  var pres = G.mode === 'present', h = '';
+  h += '<span class="'+(pres?'am':'')+'">'+(pres?'MODO APRESENTAÇÃO':'DIA 01 - TURNO A')+'</span>';
+  h += '<span>FICHA '+(G.pos+1)+'/'+G.order.length+'</span>';
+  h += '<span id="hTime"></span>';
+  h += '<span>CRÉDITOS '+G.score+'</span><span class="grow"></span>';
+  if (pres) h += '<span class="am">PLATEIA '+G.aud+' PTS</span>';
+  else {
+    h += '<span>INFRAÇÕES <span class="infr">';
+    for (var i=0;i<INFR_LIMIT;i++) h += '<i class="'+(i<G.infr?'on':'')+'">'+(i<G.infr?'X':'')+'</i>';
+    h += '</span></span>';
+  }
+  $('#hud').innerHTML = h; renderTime();
+}
+function renderTime(){
+  var e = $('#hTime'); if (!e) return;
+  if (G.mode === 'present'){ e.textContent = 'SEM TIMER'; e.className = ''; return; }
+  e.textContent = 'TEMPO '+mmss(G.timeLeft);
+  e.className = G.timeLeft < 30 ? 'tcrit' : (G.timeLeft < 60 ? 'tlow' : '');
+}
+function renderTabs(){
+  var tabs = $('#mtabs'); tabs.innerHTML = '';
+  MANUAL_TABS.forEach(function(m,i){
+    var b = document.createElement('button'); b.textContent = m[0]; if (i === G.tab) b.className = 'on';
+    b.onclick = function(){ G.tab = i; Snd.play('click'); renderTabs(); };
+    tabs.appendChild(b);
+  });
+  var m = MANUAL_TABS[G.tab];
+  $('#mpage').innerHTML = '<h4>'+m[1]+'</h4><ul>'+m[2].map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ul>';
+}
+function renderHint(){
+  var h = $('#hint');
+  if (G.showHint && (G.phase === 'slidein' || G.phase === 'idle')){
+    h.classList.remove('hidden'); h.textContent = 'DICA: ' + CASES[G.idx].hint;
+  } else h.classList.add('hidden');
+}
+function renderPanel(){
+  var p = $('#panel');
+  if (G.mode !== 'present'){
+    p.innerHTML = '<h4>SEQUÊNCIA DE ACERTOS</h4><div class="combo '+(G.combo?'on':'off')+'">COMBO x'+G.combo+'</div>'+
+      '<div style="text-align:center;color:var(--phosd);font-size:12px">melhor: x'+G.best+'</div>'+
+      '<div style="text-align:center;font-size:12px;margin-top:6px">acertos seguidos dão bônus</div>';
+    return;
+  }
+  var v = G.votes, tot = Math.max(1, v.halt+v.loop), run = G.voteT > 0, hot = run && G.voteT <= 3;
+  p.innerHTML = '<h4>PLATEIA - VOTOS</h4>'+
+    '<button class="vrow halt" id="vHalt"><div class="bar" style="width:'+(100*v.halt/tot)+'%"></div><span>[A] PARA</span><span>'+v.halt+'</span></button>'+
+    '<button class="vrow loop" id="vLoop"><div class="bar" style="width:'+(100*v.loop/tot)+'%"></div><span>[D] LOOP</span><span>'+v.loop+'</span></button>'+
+    '<button class="vtimer'+(run?' run':'')+(hot?' hot':'')+'" id="vTimer">'+(run?'VOTEM!  '+Math.ceil(G.voteT)+'s':'[ESPAÇO] cronômetro 10s')+'</button>'+
+    '<div class="vsmall"><button id="vUndoH">- PARA</button><button id="vUndoL">- LOOP</button><button id="vReset">zerar [S]</button></div>';
+  $('#vHalt').onclick = function(){ addVote('halt'); };
+  $('#vLoop').onclick = function(){ addVote('loop'); };
+  $('#vTimer').onclick = startVote;
+  $('#vUndoH').onclick = function(){ addVote('halt',-1); };
+  $('#vUndoL').onclick = function(){ addVote('loop',-1); };
+  $('#vReset').onclick = function(){ G.votes = {halt:0,loop:0}; Snd.play('click'); renderPanel(); };
+}
+
+/* =========================================================================
+   Ações: dica, votos, navegação, som, tela cheia
+   ========================================================================= */
+function toggleHint(){
+  if (G.state !== 'play' || (G.phase !== 'slidein' && G.phase !== 'idle')) return;
+  G.showHint = !G.showHint;
+  if (G.showHint && G.mode === 'classic' && !G.hints[G.idx]){ G.hints[G.idx] = true; G.score -= 20; renderHUD(); }
+  Snd.play('click'); renderHint();
+}
+function addVote(ch, d){
+  if (G.mode !== 'present' || G.state !== 'play' || (G.phase !== 'slidein' && G.phase !== 'idle')) return;
+  d = d || 1; G.votes[ch] = Math.max(0, G.votes[ch] + d); Snd.play('tick'); renderPanel();
+}
+function startVote(){
+  if (G.mode !== 'present' || G.phase !== 'idle') return;
+  G.voteT = G.voteT > 0 ? 0 : 10; Snd.play('click'); renderPanel();
+}
+function goto(delta){
+  if (G.mode !== 'present' || G.state !== 'play' || (G.phase !== 'idle' && G.phase !== 'feedback')) return;
+  var np = G.pos + delta; if (np < 0 || np >= G.order.length) return;
+  G.pos = np; G.idx = G.order[np]; startCase();
+}
+function toggleSound(){
+  var m = Snd.toggle(); var b = $('#tSnd'); if (b) b.innerHTML = (m ? '&#128263;' : '&#128266;') + ' [M]';
+  toast(m ? 'Som desligado' : 'Som ligado', 1000);
+}
+function toggleFull(){
+  var d = document;
+  try {
+    if (!d.fullscreenElement) (d.documentElement.requestFullscreen || d.documentElement.webkitRequestFullscreen || function(){}).call(d.documentElement);
+    else (d.exitFullscreen || d.webkitExitFullscreen || function(){}).call(d);
+  } catch(e){}
+}
+
+/* =========================================================================
+   Carimbar
+   ========================================================================= */
+function stamp(choice){
+  if (G.state !== 'play' || G.phase !== 'idle') return;
+  G.choice = choice; G.phase = 'stamp'; G.voteT = 0; setStamps(false); Snd.play('click'); renderHint(); renderPanel();
+  var par = $('#parecer'), tool = document.createElement('div');
+  tool.className = 'tool '+choice;
+  tool.innerHTML = '<div class="knob"></div><div class="neck"></div><div class="base">'+(choice==='halt'?'DECIDÍVEL<br>PARA':'LOOP<br>INDECIDÍVEL')+'</div>';
+  par.appendChild(tool);
+  later(340, applyMark);
+  later(950, function(){
+    tool.remove();
+    if (CASES[G.idx].answer === 'paradox'){ startParadox(); return; }
+    G.phase = 'slideout'; $('#doc').classList.add('slideout'); Snd.play('paper');
+    later(600, showFeedback);
+  });
+}
+
+function applyMark(){
+  var par = $('#parecer'), m = document.createElement('div');
+  m.className = 'mark '+G.choice; m.style.setProperty('--rot', (Math.random()*14-7).toFixed(1)+'deg');
+  m.textContent = G.choice === 'halt' ? LABEL_HALT : LABEL_LOOP; par.appendChild(m);
+  Snd.play('stamp'); shake();
+  var c = CASES[G.idx];
+  if (c.answer === 'paradox'){ G.results[G.idx] = 'paradox'; return; }
+  var replay = G.results[G.idx] !== null, correct = (G.choice === c.answer);
+  G.results[G.idx] = correct; G.lastCorrect = correct; G.bonusMsg = ''; G.audMsg = '';
+  if (G.mode === 'present'){
+    var v = G.votes;
+    if (v.halt+v.loop > 0 && v.halt !== v.loop){
+      var maj = v.halt > v.loop ? 'halt' : 'loop';
+      if (maj === c.answer){ G.audMsg = 'ok'; if (!replay) G.aud++; } else G.audMsg = 'bad';
+    }
+  }
+  if (correct){
+    G.combo++; G.best = Math.max(G.best, G.combo);
+    var gain = 100;
+    if (G.mode === 'classic' && G.combo >= 2){ var b = Math.min(100, 25*(G.combo-1)); gain += b; G.bonusMsg = 'COMBO x'+G.combo+'  (+'+b+' de bônus)'; }
+    if (!replay) G.score += gain;
+    Snd.play('ok');
+    var r = m.getBoundingClientRect(); confetti(r.left + r.width/2, r.top + r.height/2, 90);
+    if (G.audMsg === 'ok'){ Snd.play('cheer'); confetti(window.innerWidth/2, window.innerHeight*.35, 70); }
+  } else {
+    G.combo = 0;
+    if (G.mode === 'classic'){ G.score -= 50; G.infr++; }
+    Snd.play('bad'); shake();
+  }
+  renderHUD(); renderPanel();
+}
+
+function showFeedback(){
+  var c = CASES[G.idx]; G.phase = 'feedback';
+  $('#doc').classList.add('hidden');
+  var f = $('#feedback'); f.classList.remove('hidden');
+  var res = G.lastCorrect ? '<div class="res">[ OK ] PARECER CORRETO  +100</div>'
+          : '<div class="res bad">'+(G.mode==='classic'?'[ ERRO ] INFRAÇÃO  -50':'[ ERRO ] PARECER INCORRETO')+'</div>';
+  var extra = '', ecol = 'var(--amber)';
+  if (G.mode === 'present'){
+    var v = G.votes;
+    if (v.halt+v.loop > 0){
+      extra = 'Plateia: PARA '+v.halt+' x LOOP '+v.loop+' - ';
+      if (G.audMsg === 'ok'){ extra += 'a maioria ACERTOU!'; ecol = 'var(--phos)'; }
+      else if (G.audMsg === 'bad'){ extra += 'a maioria errou.'; ecol = 'var(--bad)'; }
+      else extra += 'empate.';
+    }
+  } else if (G.bonusMsg) extra = G.bonusMsg;
+  var endNow = G.mode === 'classic' && G.infr >= INFR_LIMIT;
+  f.innerHTML = '<h3>RELATÓRIO - FICHA '+pad2(c.id)+'/08</h3>'+res+
+    '<div class="ver">Veredito correto: '+(c.answer==='halt'?LABEL_HALT:LABEL_LOOP)+'</div>'+
+    (extra ? '<div class="xtra" style="color:'+ecol+'">'+esc(extra)+'</div>' : '')+
+    '<div class="exp">'+esc(c.expl)+'</div>'+
+    '<button class="btn" id="bNext">'+(endNow?'ENCERRAR TURNO':'PRÓXIMA FICHA')+' [Espaço]</button>';
+  $('#bNext').onclick = advance;
+  setStamps(false); renderHint(); $('#center').scrollTop = 0;
+}
+
+function advance(){
+  if (G.state !== 'play' || G.phase !== 'feedback') return;
+  if (G.mode === 'classic' && G.infr >= INFR_LIMIT){
+    fired('Você acumulou '+INFR_LIMIT+' infrações. O Departamento agradece os serviços prestados.'); return;
+  }
+  if (G.pos + 1 >= G.order.length){ G.endPage = 0; renderEnd(); show('end'); return; }
+  G.pos++; G.idx = G.order[G.pos]; startCase();
+}
+
+/* =========================================================================
+   Paradoxo (ficha 8)
+   ========================================================================= */
+var glitchTimers = [];
+function stopGlitchTimers(){ glitchTimers.forEach(function(t){ clearInterval(t); clearTimeout(t); }); glitchTimers = []; $$('.noisebar').forEach(function(n){ n.remove(); }); $$('#glitch p').forEach(function(p){ p.classList.remove('show'); }); }
+function startParadox(){
+  G.state = 'paradox'; G.token++;
+  var gl = $('#glitch'); gl.classList.add('on'); $('#app').classList.add('glitching');
+  Snd.play('alarm');
+  glitchTimers.push(setInterval(function(){ Snd.play('glitch'); }, 550));
+  glitchTimers.push(setInterval(function(){
+    var b = document.createElement('div'); b.className = 'noise noisebar';
+    var cols = ['#ff003c','#00ff78','#fff','#0f0f0f']; b.style.background = cols[(Math.random()*4)|0];
+    b.style.left = (Math.random()*100)+'%'; b.style.top = (Math.random()*100)+'%';
+    b.style.width = (20+Math.random()*60)+'%'; b.style.height = [2,3,4,8][(Math.random()*4)|0]+'px';
+    gl.appendChild(b); setTimeout(function(){ b.remove(); }, 160);
+  }, 70));
+  var ps = $$('#glitch p');
+  [1200,2200,3200].forEach(function(ms,i){ glitchTimers.push(setTimeout(function(){ ps[i].classList.add('show'); }, ms)); });
+  glitchTimers.push(setTimeout(function(){
+    stopGlitchTimers(); gl.classList.remove('on'); $('#app').classList.remove('glitching');
+    G.endPage = 0; renderEnd(); show('end');
+  }, 7500));
+}
+
+/* =========================================================================
+   Telas finais
+   ========================================================================= */
+function scoredCases(){ return G.order.filter(function(i){ return CASES[i].answer !== 'paradox'; }); }
+function rankName(){
+  var sc = scoredCases(), ok = sc.filter(function(i){ return G.results[i] === true; }).length, r = ok/Math.max(1,sc.length);
+  if (r === 1) return 'Inspetor Turing-Completo';
+  if (r >= .85) return 'Decisor Sênior';
+  if (r >= .55) return 'Verificador Pleno';
+  if (r >= .25) return 'Estagiário Determinístico';
+  return 'Candidato a Oráculo (o Departamento não possui oráculos)';
+}
+function perfHTML(){
+  var h = '<table class="perf">';
+  G.order.forEach(function(i){
+    var r = G.results[i], tag = r === true ? ['ACERTO','ok'] : r === false ? ['ERRO','er'] : r === 'paradox' ? ['PARADOXO','pd'] : ['PENDENTE','nn'];
+    h += '<tr><td>Ficha '+pad2(i+1)+' &nbsp;'+esc(CASES[i].ref)+'</td><td class="'+tag[1]+'">[ '+tag[0]+' ]</td></tr>';
+  });
+  h += '</table>';
+  var sc = scoredCases(), ok = sc.filter(function(i){ return G.results[i] === true; }).length;
+  if (G.mode === 'present')
+    h += '<p class="wh"><b>Acertos: '+ok+'/'+sc.length+' &nbsp; Maiorias certas da plateia: '+G.aud+' &nbsp; Maior combo: x'+G.best+'</b></p>';
+  else
+    h += '<p class="wh"><b>Acertos: '+ok+'/'+sc.length+' &nbsp; Infrações: '+G.infr+'/'+INFR_LIMIT+' &nbsp; Créditos: '+G.score+' &nbsp; Tempo: '+mmss(G.timeUsed)+' &nbsp; Maior combo: x'+G.best+'</b></p>';
+  return h + '<p class="am"><b>Classificação: '+esc(rankName())+'</b></p>';
+}
+function renderEnd(){
+  var b = $('#endbox'), p = G.endPage, h = '';
+  if (p === 0){
+    h = '<h2>RELATÓRIO FINAL - POR QUE O PROBLEMA DA PARADA É INDECIDÍVEL</h2><hr>'+
+      '<p>A_TM = { &lt;M,w&gt; | M é uma Máquina de Turing que aceita w }. O Problema da Parada (M para sobre w?) tem o mesmo destino. Ambos são INDECIDÍVEIS (Turing, 1936).</p>'+
+      '<p class="am"><b>PROVA POR CONTRADIÇÃO (diagonalização):</b></p>'+
+      '<ul><li>1. Suponha que exista um decisor H(&lt;M,w&gt;) que sempre para e responde PARA ou LOOP.</li>'+
+      '<li>2. Construa D(&lt;M&gt;): execute H(&lt;M&gt;,&lt;M&gt;). Se H responder PARA, entre em loop infinito. Se H responder LOOP, pare.</li>'+
+      '<li>3. Rode D sobre a sua própria descrição &lt;D&gt;. Se H(&lt;D&gt;,&lt;D&gt;) = PARA, então D entra em loop. Se H = LOOP, então D para.</li>'+
+      '<li><b>4. Nos dois casos H errou. Contradição: H não pode existir, logo A_TM não é decidível.</b></li></ul>'+
+      '<p class="wh">Observação: A_TM é Turing-reconhecível (simule M sobre w e aceite se M aceitar), mas seu complemento não é. Se ambos fossem reconhecíveis, A_TM seria decidível.</p>'+
+      '<p class="am">Foi isso que você viu na Ficha 8: nenhum carimbo está certo, porque a pergunta "D para?" não tem resposta consistente se H existir.</p>';
+  } else if (p === 1){
+    h = '<h2>RESUMO EDUCATIVO - O QUE ESTE TURNO ENSINOU</h2><hr>'+
+      '<p class="am"><b>DECIDÍVEIS (existe algoritmo que sempre para e responde certo):</b></p>'+
+      '<ul><li>A_DFA: simule o DFA sobre w, em |w| passos. [Ficha 1]</li><li>E_DFA: busca em grafo por estado final alcançável. [Ficha 3]</li>'+
+      '<li>A_CFG: algoritmo CYK sobre a forma normal de Chomsky. [Ficha 5]</li><li>Laços com limite constante de iterações sempre terminam. [Ficha 4]</li></ul>'+
+      '<p class="am"><b>INDECIDÍVEIS (nenhum algoritmo resolve todos os casos):</b></p>'+
+      '<ul class="bad"><li>A_TM e HALT_TM: o Problema da Parada, provado por diagonalização. [Ficha 8]</li>'+
+      '<li>EQ_TM, E_TM, REGULAR_TM: indecidíveis por redução de A_TM. [Ficha 7]</li>'+
+      '<li>Teorema de Rice: toda propriedade não trivial de L(M) é indecidível.</li>'+
+      '<li>Parada de programas sem limite garantido (busca de contraexemplos, Ficha 6): em geral só semidecidível.</li></ul>'+
+      '<p class="wh">FERRAMENTAS: simulação (decisores), busca em grafo, redução entre problemas e diagonalização.</p>';
+  } else {
+    h = '<h2>FICHA DE DESEMPENHO DO INSPETOR</h2><hr>'+perfHTML()+
+      '<p style="color:var(--phosd)">Obrigado por verificar os algoritmos. O Departamento não garante que o próprio Departamento pare.</p>';
+  }
+  h += '<div class="nav">'+(p>0?'<button class="btn ghost" id="eBack">&larr; Voltar</button>':'')+
+       (p<2?'<button class="btn" id="eNext">Avançar ('+(p+1)+'/3) &rarr;</button>':'<button class="btn" id="eAgain">Jogar de novo [R]</button>')+
+       '<button class="btn ghost" id="eKnow">&#128218; Conhecimento</button>'+(CONFIG.FEEDBACK_URL?'<button class="btn amber" id="eFeed">&#9998; Avaliar o protótipo</button>':'')+'<button class="btn ghost" id="eMenu">Menu</button></div>'+
+       '<div class="foot-note">Protótipo v0.1 - proposta de gamificação, ainda não validada com usuários.</div>';
+  b.innerHTML = h;
+  if ($('#eBack')) $('#eBack').onclick = function(){ G.endPage--; renderEnd(); };
+  if ($('#eNext')) $('#eNext').onclick = function(){ G.endPage++; Snd.play('click'); renderEnd(); };
+  if ($('#eAgain')) $('#eAgain').onclick = function(){ newGame(); };
+  $('#eKnow').onclick = function(){ openKnow('end'); };
+  $('#eMenu').onclick = goTitle;
+  if ($('#eFeed')) $('#eFeed').onclick = function(){ window.open(CONFIG.FEEDBACK_URL, '_blank', 'noopener'); };
+}
+function fired(reason){
+  G.token++; G.state = 'fired'; G.firedReason = reason; Snd.play('bad');
+  $('#firedbox').innerHTML = '<h2 class="bad">VOCÊ FOI DEMITIDO</h2><hr><p class="wh">'+esc(reason)+'</p>'+perfHTML()+
+    '<p style="color:var(--phosd)">Dica: releia o Manual do Inspetor e a seção Conhecimento. DFAs e CFGs sempre têm decisores; só as Máquinas de Turing (e propriedades delas) trazem o indecidível.</p>'+
+    '<div class="nav"><button class="btn" id="fAgain">Novo turno [R]</button><button class="btn ghost" id="fKnow">&#128218; Conhecimento</button><button class="btn ghost" id="fMenu">Menu</button></div>';
+  show('fired');
+  $('#fAgain').onclick = function(){ newGame(); }; $('#fKnow').onclick = function(){ openKnow('fired'); }; $('#fMenu').onclick = goTitle;
+}
+
+/* =========================================================================
+   CONHECIMENTO - conteúdo teórico em linguagem simples, com exemplos
+   ========================================================================= */
+var KNOW = [
+ {grp:'CONHECIMENTO PRÉVIO'},
+ {id:'pre1', nav:'1. Alfabeto, cadeia, linguagem', html:
+  '<span class="lvl">PRÉVIO</span><h3>Alfabeto, cadeia e linguagem</h3>'+
+  '<p>Todo o jogo gira em torno de <b>perguntas sobre cadeias de símbolos</b>. Três palavras bastam para começar:</p>'+
+  '<ul><li><b>Alfabeto (Σ)</b>: um conjunto finito de símbolos. Exemplo: Σ = {0, 1}.</li>'+
+  '<li><b>Cadeia</b>: uma sequência de símbolos do alfabeto. Exemplos: <code>101</code>, <code>0</code>, <code>1100</code> e a cadeia vazia ε.</li>'+
+  '<li><b>Linguagem</b>: um conjunto de cadeias. Exemplo: L = {cadeias que terminam em 1} = {1, 01, 11, 001, 101, ...}.</li></ul>'+
+  '<span class="ex"><b class="t">Exemplo.</b> 101 pertence a L (termina em 1). 110 não pertence (termina em 0).</span>'+
+  '<p>Tudo o que um computador faz com texto pode ser visto assim: "esta cadeia está na linguagem?"</p>'},
+ {id:'pre2', nav:'2. Problema de decisão e algoritmo', html:
+  '<span class="lvl">PRÉVIO</span><h3>Problema de decisão e "parar"</h3>'+
+  '<p>Um <b>problema de decisão</b> é uma pergunta cuja resposta é só <b>SIM</b> ou <b>NÃO</b>.</p>'+
+  '<span class="ex"><b class="t">Exemplos.</b> "Este número é par?" / "A cadeia 101 pertence a L?" / "Este programa termina?"</span>'+
+  '<p>Um <b>algoritmo</b> é uma receita finita de passos. Quando ele roda sobre uma entrada, só existem três destinos:</p>'+
+  '<ul><li><b>aceita</b> (responde SIM e para);</li><li><b>rejeita</b> (responde NÃO e para);</li><li><b>entra em loop</b> (nunca para).</li></ul>'+
+  '<p>Um algoritmo que <b>sempre para</b>, para qualquer entrada, e responde certo é chamado de <b>decisor</b>. É isso que o carimbo verde significa no jogo.</p>'+
+  '<span class="ex"><b class="t">Exemplo de loop.</b> <code>x = 1; enquanto x &gt; 0: x = x + 1</code> nunca termina, porque x só cresce. (Ficha 2)</span>'},
+ {id:'pre3', nav:'3. Autômato finito (DFA)', html:
+  '<span class="lvl">PRÉVIO</span><h3>Autômato finito determinístico (DFA)</h3>'+
+  '<p>Um DFA é a "máquina mais simples" da teoria. Ele tem <b>estados</b> (círculos), <b>transições</b> (setas com símbolos), um <b>estado inicial</b> (seta solta) e <b>estados finais</b> (círculo duplo). Ele lê a cadeia um símbolo por vez, sem voltar. Se terminar num estado final, <b>aceita</b>.</p>'+
+  '<p>Como cada símbolo faz o DFA dar exatamente um passo, uma cadeia de tamanho n gasta <b>n passos</b>. Um DFA nunca entra em loop.</p>'+
+  '<div class="dfademo"><b>Teste você mesmo:</b> este é o DFA da Ficha 1. Digite uma cadeia de 0s e 1s.'+
+  '<div id="dfaSvgHolder"></div>'+
+  '<input id="dfaIn" value="101" maxlength="20" inputmode="numeric" aria-label="Cadeia de entrada"> <button class="btn small" id="dfaRun">Rodar</button>'+
+  '<div class="out" id="dfaOut"></div></div>'+
+  '<span class="ex"><b class="t">Leitura do exemplo.</b> Este DFA aceita as cadeias que <b>contêm "10"</b> em algum ponto: ao ver 1 vai para q1; se logo depois vem 0, vai para q2 (final) e fica lá.</span>'},
+ {grp:'CONHECIMENTO DO TEMA (BÁSICO AO AVANÇADO)'},
+ {id:'t1', nav:'Nível 1 - A ideia central', html:
+  '<span class="lvl">NÍVEL 1 - BÁSICO</span><h3>Decidível, reconhecível e indecidível</h3>'+
+  '<ul><li><b>Decidível</b>: existe um algoritmo que <b>sempre para</b> e responde SIM/NÃO corretamente. (Carimbo verde.)</li>'+
+  '<li><b>Reconhecível</b> (semidecidível): existe um algoritmo que responde SIM quando a resposta é SIM, mas pode <b>entrar em loop</b> quando a resposta é NÃO.</li>'+
+  '<li><b>Indecidível</b>: nenhum algoritmo decide todos os casos. (Carimbo vermelho.)</li></ul>'+
+  '<span class="ex"><b class="t">Analogia.</b> Procurar um objeto numa gaveta pequena e finita é decidível: você abre, olha tudo e conclui "tem" ou "não tem". Procurar um contraexemplo num conjunto infinito é só reconhecível: se existe, um dia você acha; se não existe, a busca nunca acaba.</span>'+
+  '<p><b>Relação importante:</b> toda linguagem decidível é reconhecível. E uma linguagem é decidível <b>se e somente se</b> ela e o seu complemento são reconhecíveis (rode os dois em paralelo: um deles vai parar).</p>'},
+ {id:'t2', nav:'Nível 2 - Modelos simples (decidíveis)', html:
+  '<span class="lvl">NÍVEL 2 - INTERMEDIÁRIO</span><h3>Para DFAs e gramáticas, tudo é decidível</h3>'+
+  '<p>Para modelos "simples" existe decisor para quase todas as perguntas clássicas:</p>'+
+  '<ul><li><b>A_DFA</b> = {&lt;B,w&gt; | o DFA B aceita w}. <i>Decisor:</i> simule B sobre w, em |w| passos. <span class="ex"><b class="t">Ficha 1:</b> q0 -1→ q1 -0→ q2 -1→ q2 (final): aceita 101.</span></li>'+
+  '<li><b>E_DFA</b> = {&lt;B&gt; | L(B) é vazia}. <i>Decisor:</i> faça uma busca em grafo a partir do estado inicial; se nenhum estado final for alcançável, a linguagem é vazia. <span class="ex"><b class="t">Ficha 3:</b> o final q3 não é alcançável, logo L(B) = ∅.</span></li>'+
+  '<li><b>EQ_DFA</b> (dois DFAs reconhecem a mesma linguagem?): construa o DFA da diferença simétrica e teste se é vazio.</li>'+
+  '<li><b>A_CFG</b> = {&lt;G,w&gt; | a gramática G gera w}. <i>Decisor:</i> converta G para a forma normal de Chomsky e use o algoritmo CYK, ou teste todas as derivações de 2n-1 passos. <span class="ex"><b class="t">Ficha 5:</b> com S → aSb | ab, temos S ⇒ aSb ⇒ aabb.</span></li>'+
+  '<li><b>E_CFG</b> (a gramática gera alguma cadeia?) também é decidível: marque as variáveis que conseguem gerar só terminais.</li></ul>'+
+  '<span class="warn"><b>Curiosidade:</b> não é "tudo": EQ_CFG (duas gramáticas livres de contexto geram a mesma linguagem?) já é <b>indecidível</b>.</span>'+
+  '<p><b>Laços com limite fixo</b> também sempre terminam: "para i de 1 até 1000" faz no máximo 1000 voltas. (Ficha 4)</p>'},
+ {id:'t3', nav:'Nível 3 - Máquinas de Turing', html:
+  '<span class="lvl">NÍVEL 3 - INTERMEDIÁRIO</span><h3>Máquinas de Turing e a Tese de Church-Turing</h3>'+
+  '<p>A <b>Máquina de Turing (TM)</b> tem uma fita infinita, um cabeçote que lê, escreve e anda, e um conjunto de estados. Diferente do DFA, ela pode voltar na fita e <b>escrever</b>, por isso é muito mais poderosa.</p>'+
+  '<p><b>Tese de Church-Turing:</b> tudo o que pode ser calculado por um algoritmo (no sentido intuitivo) pode ser calculado por uma Máquina de Turing. Por isso usamos a TM como definição de "algoritmo".</p>'+
+  '<p>Uma TM pode ter três destinos sobre uma entrada: <b>aceita, rejeita ou entra em loop</b>. É esse terceiro destino que cria o problema.</p>'+
+  '<p><b>Máquina Universal:</b> existe uma TM U que recebe a descrição &lt;M&gt; de qualquer TM e uma entrada w, e <b>simula M sobre w</b> (é o "interpretador" universal; os computadores atuais são parentes dela). Logo:</p>'+
+  '<span class="ex"><b class="t">A_TM</b> = {&lt;M,w&gt; | M aceita w} é <b>reconhecível</b>: U aceita se M aceitar. Mas, se M entrar em loop, U também entra.</span>'},
+ {id:'t4', nav:'Nível 4 - Indecidibilidade', html:
+  '<span class="lvl">NÍVEL 4 - AVANÇADO</span><h3>O Problema da Parada e a Máquina D</h3>'+
+  '<p><b>Teorema (Turing, 1936):</b> A_TM é <b>indecidível</b>. O mesmo vale para o Problema da Parada: "a máquina M para sobre w?".</p>'+
+  '<h4>Prova por contradição (a Ficha 8, passo a passo)</h4>'+
+  '<ul><li>1. <b>Suponha</b> que existe um decisor H(&lt;M,w&gt;) que sempre para e responde PARA ou LOOP.</li>'+
+  '<li>2. <b>Construa</b> a máquina D(&lt;M&gt;): rode H(&lt;M&gt;,&lt;M&gt;). Se H disser PARA, entre em loop infinito. Se H disser LOOP, pare.</li>'+
+  '<li>3. <b>Rode D sobre ela mesma</b> (&lt;D&gt;). Se H(&lt;D&gt;,&lt;D&gt;) = PARA, D entra em loop. Se H = LOOP, D para.</li>'+
+  '<li>4. Nos dois casos H <b>errou</b>. Contradição! Logo H <b>não pode existir</b>.</li></ul>'+
+  '<span class="ex"><b class="t">Por isso, no jogo,</b> nenhum carimbo da Ficha 8 está certo: a pergunta "D para?" não tem resposta consistente se H existir.</span>'+
+  '<h4>Redução (Ficha 7)</h4>'+
+  '<p>Para mostrar que um problema P é indecidível, supomos que P tem decisor e usamos esse decisor para resolver A_TM, que já sabemos ser indecidível. Contradição. Assim se prova que <b>E_TM</b> (a linguagem é vazia?), <b>EQ_TM</b> (duas TMs equivalem?) e <b>REGULAR_TM</b> (a linguagem é regular?) são indecidíveis.</p>'+
+  '<h4>Teorema de Rice</h4>'+
+  '<p>Toda propriedade <b>não trivial</b> da linguagem de uma TM (que algumas TMs têm e outras não) é indecidível. Exemplos: "reconhece a cadeia 1?", "é finita?", "é vazia?".</p>'+
+  '<h4>Semidecidibilidade (Ficha 6)</h4>'+
+  '<p>Um programa que busca um contraexemplo sem limite só para se achar algum. Simular mostra o "para", mas nunca prova o "loop". A conjectura de Goldbach (todo par maior que 2 é soma de dois primos) é um caso em aberto, por isso o carimbo é "sem garantia de parada".</p>'+
+  '<h4>Uma intuição por contagem</h4>'+
+  '<p>As Máquinas de Turing são enumeráveis (cada uma é uma cadeia finita), mas o conjunto de todas as linguagens é <b>incontável</b>. Logo existem linguagens que nenhuma máquina reconhece, e a maioria delas nem tem descrição.</p>'},
+ {grp:'APOIO'},
+ {id:'map', nav:'Fichas e teoria', html:
+  '<h3>Mapa: ficha do jogo e conceito</h3><table><tr><th>Ficha</th><th>Conceito</th><th>Veredito</th></tr>'+
+  '<tr><td>1 - A_DFA</td><td>Todo DFA para; basta simular</td><td>Decidível / PARA</td></tr>'+
+  '<tr><td>2 - Loop simples</td><td>Condição nunca se torna falsa</td><td>LOOP</td></tr>'+
+  '<tr><td>3 - E_DFA</td><td>Busca em grafo de estados alcançáveis</td><td>Decidível / PARA</td></tr>'+
+  '<tr><td>4 - Busca limitada</td><td>Limite constante de iterações</td><td>Decidível / PARA</td></tr>'+
+  '<tr><td>5 - A_CFG</td><td>CYK / forma normal de Chomsky</td><td>Decidível / PARA</td></tr>'+
+  '<tr><td>6 - Sem limite</td><td>Semidecidibilidade; sem garantia de parada</td><td>LOOP / sem garantia</td></tr>'+
+  '<tr><td>7 - EQ_TM</td><td>Redução de A_TM; Teorema de Rice</td><td>Indecidível</td></tr>'+
+  '<tr><td>8 - Máquina D</td><td>Diagonalização; Problema da Parada</td><td>Paradoxo</td></tr></table>'},
+ {id:'quiz', nav:'Teste seus conhecimentos', html:''},
+ {id:'faq', nav:'Dúvidas frequentes', html:
+  '<h3>Dúvidas frequentes</h3>'+
+  '<h4>"Indecidível" quer dizer que nenhum programa pode ser analisado?</h4>'+
+  '<p>Não. Quer dizer que <b>não existe um algoritmo único que acerte para todos os casos</b>. Muitos programas específicos podem ser analisados (os da Ficha 2 e da Ficha 4, por exemplo). Ferramentas reais de análise acertam em muitos casos, mas sempre há programas que escapam, ou respostas do tipo "não sei".</p>'+
+  '<h4>Então a Ficha 6 é indecidível?</h4>'+
+  '<p>A ficha é uma <b>simplificação didática</b>: o programa só para se a conjectura de Goldbach for falsa, e ninguém sabe se é. O carimbo vermelho significa "não há garantia de parada". Em teoria, o que é indecidível é o problema geral da parada, não esta instância.</p>'+
+  '<h4>Reconhecível e decidível não são a mesma coisa?</h4>'+
+  '<p>Não. Reconhecível só garante resposta quando é SIM; decidível garante resposta sempre. A_TM é o exemplo clássico: reconhecível, mas não decidível.</p>'+
+  '<h4>Por que usar um jogo para ensinar isso?</h4>'+
+  '<p>Porque a classificação "para ou não para" pode ser treinada com casos concretos. Esta é uma <b>proposta de protótipo</b>: o efeito sobre a aprendizagem ainda precisa ser avaliado com usuários.</p>'},
+ {id:'refs', nav:'Referências', html:
+  '<h3>Referências</h3>'+
+  '<h4>Material da disciplina</h4><ul class="refs">'+
+  '<li>CASTRO (2015).</li><li>CORREIA (2009).</li><li>COSTA; GOVEIA (2021).</li><li>DIVÉRIO; MENEZES (1999).</li>'+
+  '<li>GARCIA; HAEUSLER (2017).</li><li>MENEZES (2000).</li><li>OLIVEIRA; PINTO (2018).</li>'+
+  '<li>SIPSER (2005).</li><li>SPINER (2007).</li><li>VIEIRA (2004).</li></ul>'+
+  '<span class="warn">Atenção, grupo: aqui constam apenas autor e ano, conforme os nomes dos arquivos da pasta "Referenciais". Complete título, edição e editora de cada obra a partir dos PDFs antes da entrega.</span>'+
+  '<h4>Obras clássicas citadas no texto</h4><ul class="refs">'+
+  '<li>SIPSER, Michael. <i>Introduction to the Theory of Computation</i>. 3rd ed. Cengage Learning, 2012.</li>'+
+  '<li>HOPCROFT, John E.; MOTWANI, Rajeev; ULLMAN, Jeffrey D. <i>Introduction to Automata Theory, Languages, and Computation</i>. 3rd ed. Pearson, 2006.</li>'+
+  '<li>TURING, Alan M. On Computable Numbers, with an Application to the Entscheidungsproblem. <i>Proceedings of the London Mathematical Society</i>, s2-42, n. 1, p. 230-265, 1936.</li>'+
+  '<li>RICE, Henry G. Classes of Recursively Enumerable Sets and Their Decision Problems. <i>Transactions of the American Mathematical Society</i>, v. 74, n. 2, p. 358-366, 1953.</li></ul>'}
+];
+var knowReturn = 'title';
+function openKnow(from){
+  knowReturn = from || 'title'; show('know'); renderKnow();
+}
+function renderKnow(){
+  var nav = $('#knav'); nav.innerHTML = '';
+  KNOW.forEach(function(k){
+    if (k.grp){ var d = document.createElement('div'); d.className = 'grp'; d.textContent = k.grp; nav.appendChild(d); return; }
+    var b = document.createElement('button'); b.textContent = k.nav; if (k.id === G.knowTab) b.className = 'on';
+    b.onclick = function(){ G.knowTab = k.id; Snd.play('click'); renderKnow(); };
+    nav.appendChild(b);
+  });
+  var cur = KNOW.filter(function(k){ return k.id === G.knowTab; })[0] || KNOW[1];
+  var foot = /^t\d$/.test(cur.id) ? '<p class="fine" style="color:#6e5a30;font-size:12px;margin-top:14px">Base teórica: Sipser (2005) e demais obras da disciplina. Veja a aba Referências.</p>' : '';
+  $('#kmain').innerHTML = '<div class="kpage">'+cur.html+foot+'</div>';
+  $('#kmain').scrollTop = 0;
+  if (cur.id === 'pre3') setupDFADemo();
+  if (cur.id === 'quiz') renderQuiz();
+  var on = $('#knav button.on'); if (on && on.scrollIntoView) { try { on.scrollIntoView({block:'nearest',inline:'center'}); } catch(e){} }
+}
+function setupDFADemo(){
+  $('#dfaSvgHolder').innerHTML = dfaSVG(DFA_1,'k1');
+  var tr = {q0:{'0':'q0','1':'q1'}, q1:{'0':'q2','1':'q1'}, q2:{'0':'q2','1':'q2'}};
+  function run(){
+    var s = $('#dfaIn').value.trim(), out = $('#dfaOut');
+    if (!/^[01]*$/.test(s)){ out.textContent = 'Use apenas os símbolos 0 e 1.'; return; }
+    var q = 'q0', path = 'q0';
+    for (var i=0;i<s.length;i++){ q = tr[q][s[i]]; path += ' -'+s[i]+'→ '+q; }
+    out.innerHTML = esc(path)+'<br>'+(q === 'q2' ? '<span style="color:var(--green)">ACEITA (terminou no estado final q2) em '+s.length+' passos</span>' : '<span style="color:var(--red)">REJEITA (terminou em '+q+') em '+s.length+' passos</span>');
+  }
+  $('#dfaRun').onclick = run; $('#dfaIn').onkeydown = function(e){ if (e.key === 'Enter') run(); };
+  run();
+}
+$('#kBack').onclick = leaveKnow;
+function leaveKnow(){
+  if (knowReturn === 'end'){ show('end'); }
+  else if (knowReturn === 'fired'){ show('fired'); }
+  else goTitle();
+}
+
+/* =========================================================================
+   Instruções (modal)
+   ========================================================================= */
+
+/* =========================================================================
+   Gerador de QR code (byte mode, correção M, versões 1-10) - sem bibliotecas
+   ========================================================================= */
+var QR = (function(){
+  var ECC = [-1,10,16,26,18,24,16,18,22,22,26], NBLK = [-1,1,1,1,2,2,4,4,4,5,5];
+  function mul(x,y){ var z=0; for (var i=7;i>=0;i--){ z=(z<<1)^((z>>>7)*0x11D); z^=((y>>>i)&1)*x; } return z; }
+  function rsGen(d){ var r=[],i,j; for (i=0;i<d-1;i++) r.push(0); r.push(1); var root=1;
+    for (i=0;i<d;i++){ for (j=0;j<r.length;j++){ r[j]=mul(r[j],root); if (j+1<r.length) r[j]^=r[j+1]; } root=mul(root,2); } return r; }
+  function rsRem(data,gen){ var r=gen.map(function(){ return 0; });
+    data.forEach(function(b){ var f=b^r.shift(); r.push(0); gen.forEach(function(c,i){ r[i]^=mul(c,f); }); }); return r; }
+  function rawModules(v){ var r=(16*v+128)*v+64; if (v>=2){ var n=Math.floor(v/7)+2; r-=(25*n-10)*n-55; if (v>=7) r-=36; } return r; }
+  function utf8(s){ return Array.prototype.slice.call(new TextEncoder().encode(s)); }
+
+  function encode(text){
+    var bytes = utf8(text), ver, cap;
+    for (ver=1; ver<=10; ver++){
+      cap = (Math.floor(rawModules(ver)/8) - ECC[ver]*NBLK[ver])*8;
+      if (4 + (ver<=9?8:16) + bytes.length*8 <= cap) break;
+    }
+    if (ver > 10) return null;
+    var bits = [];
+    function put(val,len){ for (var i=len-1;i>=0;i--) bits.push((val>>>i)&1); }
+    put(4,4); put(bytes.length, ver<=9?8:16); bytes.forEach(function(b){ put(b,8); });
+    put(0, Math.min(4, cap-bits.length)); while (bits.length%8) bits.push(0);
+    for (var pad=0xEC; bits.length<cap; pad^=0xEC^0x11) put(pad,8);
+    var data = []; for (var i=0;i<bits.length;i+=8){ var b=0; for (var k=0;k<8;k++) b=(b<<1)|bits[i+k]; data.push(b); }
+    // blocos + correção de erros, intercalados
+    var raw = Math.floor(rawModules(ver)/8), nb = NBLK[ver], eb = ECC[ver];
+    var nShort = nb - raw%nb, shortLen = Math.floor(raw/nb), gen = rsGen(eb), blocks = [], pos = 0;
+    for (i=0;i<nb;i++){
+      var dl = shortLen - eb + (i<nShort?0:1), dat = data.slice(pos,pos+dl); pos += dl;
+      var ecc = rsRem(dat,gen); if (i<nShort) dat.push(0); blocks.push(dat.concat(ecc));
+    }
+    var all = [];
+    for (i=0;i<blocks[0].length;i++) blocks.forEach(function(blk,j){ if (i!==shortLen-eb || j>=nShort) all.push(blk[i]); });
+    return build(ver, all);
+  }
+
+  function build(ver, cw){
+    var size = ver*4+17, m = [], fn = [], y, x;
+    for (y=0;y<size;y++){ m.push([]); fn.push([]); for (x=0;x<size;x++){ m[y].push(false); fn[y].push(false); } }
+    function setFn(x,y,d){ if (x>=0&&x<size&&y>=0&&y<size){ m[y][x]=d; fn[y][x]=true; } }
+    function finder(cx,cy){ for (var dy=-4;dy<=4;dy++) for (var dx=-4;dx<=4;dx++){ var d=Math.max(Math.abs(dx),Math.abs(dy)); setFn(cx+dx,cy+dy,d!==2&&d!==4); } }
+    function align(cx,cy){ for (var dy=-2;dy<=2;dy++) for (var dx=-2;dx<=2;dx++) setFn(cx+dx,cy+dy,Math.max(Math.abs(dx),Math.abs(dy))!==1); }
+    function formatBits(mask){
+      var d = (0<<3)|mask, rem = d, i;           // nível M = 00
+      for (i=0;i<10;i++) rem=(rem<<1)^((rem>>>9)*0x537);
+      var bits = ((d<<10)|rem)^0x5412;
+      function bt(i){ return ((bits>>>i)&1)!==0; }
+      for (i=0;i<=5;i++) setFn(8,i,bt(i));
+      setFn(8,7,bt(6)); setFn(8,8,bt(7)); setFn(7,8,bt(8));
+      for (i=9;i<15;i++) setFn(14-i,8,bt(i));
+      for (i=0;i<8;i++) setFn(size-1-i,8,bt(i));
+      for (i=8;i<15;i++) setFn(8,size-15+i,bt(i));
+      setFn(8,size-8,true);
+    }
+    for (var i=0;i<size;i++){ setFn(6,i,i%2===0); setFn(i,6,i%2===0); }
+    finder(3,3); finder(size-4,3); finder(3,size-4);
+    if (ver>=2){
+      var na = Math.floor(ver/7)+2, step = Math.ceil((ver*4+4)/(na*2-2))*2, ap = [6];
+      for (var p=size-7; ap.length<na; p-=step) ap.splice(1,0,p);
+      for (var a=0;a<na;a++) for (var b=0;b<na;b++)
+        if (!((a===0&&b===0)||(a===0&&b===na-1)||(a===na-1&&b===0))) align(ap[a],ap[b]);
+    }
+    formatBits(0);
+    if (ver>=7){
+      var r = ver; for (i=0;i<12;i++) r=(r<<1)^((r>>>11)*0x1F25);
+      var vb = (ver<<12)|r;
+      for (i=0;i<18;i++){ var bit=((vb>>>i)&1)!==0, aa=size-11+i%3, bb=Math.floor(i/3); setFn(aa,bb,bit); setFn(bb,aa,bit); }
+    }
+    // colocação em zigue-zague
+    var bi = 0;
+    for (var right=size-1; right>=1; right-=2){
+      if (right===6) right=5;
+      for (var vert=0; vert<size; vert++) for (var j=0;j<2;j++){
+        var xx=right-j, up=((right+1)&2)===0, yy=up?size-1-vert:vert;
+        if (!fn[yy][xx] && bi<cw.length*8){ m[yy][xx]=((cw[bi>>>3]>>>(7-(bi&7)))&1)!==0; bi++; }
+      }
+    }
+    function mask(k){
+      for (var y2=0;y2<size;y2++) for (var x2=0;x2<size;x2++){
+        var inv;
+        switch(k){
+          case 0: inv=(x2+y2)%2===0; break; case 1: inv=y2%2===0; break; case 2: inv=x2%3===0; break;
+          case 3: inv=(x2+y2)%3===0; break; case 4: inv=(Math.floor(x2/3)+Math.floor(y2/2))%2===0; break;
+          case 5: inv=x2*y2%2+x2*y2%3===0; break; case 6: inv=(x2*y2%2+x2*y2%3)%2===0; break;
+          default: inv=((x2+y2)%2+x2*y2%3)%2===0;
+        }
+        if (!fn[y2][x2] && inv) m[y2][x2]=!m[y2][x2];
+      }
+    }
+    function penalty(){
+      var pen=0, dark=0, y3, x3, k, run;
+      for (y3=0;y3<size;y3++) for (x3=0;x3<size;x3++) if (m[y3][x3]) dark++;
+      for (var dir=0;dir<2;dir++){
+        for (var a2=0;a2<size;a2++){
+          run=1; var line=[];
+          for (var b2=0;b2<size;b2++){
+            var cur = dir===0 ? m[a2][b2] : m[b2][a2]; line.push(cur?1:0);
+            if (b2>0){ var prev = dir===0 ? m[a2][b2-1] : m[b2-1][a2]; if (cur===prev){ run++; if (run===5) pen+=3; else if (run>5) pen++; } else run=1; }
+          }
+          var s = line.join('');
+          [/10111010000/g, /00001011101/g].forEach(function(re){ var mt; while ((mt=re.exec(s))){ pen+=40; re.lastIndex = mt.index+1; } });
+        }
+      }
+      for (y3=0;y3<size-1;y3++) for (x3=0;x3<size-1;x3++){ var c=m[y3][x3]; if (c===m[y3][x3+1] && c===m[y3+1][x3] && c===m[y3+1][x3+1]) pen+=3; }
+      k = Math.ceil(Math.abs(dark*20-size*size*10)/(size*size))-1; pen += Math.max(0,k)*10;
+      return pen;
+    }
+    var best=0, bestPen=1e9;
+    for (var mk=0;mk<8;mk++){ mask(mk); formatBits(mk); var pn=penalty(); if (pn<bestPen){ bestPen=pn; best=mk; } mask(mk); }
+    mask(best); formatBits(best);
+    return m;
+  }
+  return { encode: encode };
+})();
+
+function drawQR(canvas, text, px){
+  var m = QR.encode(text); if (!m) return false;
+  var n = m.length, scale = Math.max(2, Math.floor(px/(n+8))), size = (n+8)*scale;
+  canvas.width = size; canvas.height = size;
+  var c = canvas.getContext('2d'); c.fillStyle = '#fff'; c.fillRect(0,0,size,size); c.fillStyle = '#000';
+  for (var y=0;y<n;y++) for (var x=0;x<n;x++) if (m[y][x]) c.fillRect((x+4)*scale,(y+4)*scale,scale,scale);
+  return true;
+}
+function openQR(){
+  var url = CONFIG.PUBLIC_URL || (location.protocol === 'file:' ? '' : location.href.split('#')[0].split('?')[0]);
+  var px = Math.max(200, Math.min(380, window.innerWidth-90, window.innerHeight-330));
+  $('#modalbox').innerHTML = '<h2>JOGUE NO SEU CELULAR</h2>'+
+    '<p class="wh" style="text-align:center">Aponte a câmera do celular para o QR code.</p>'+
+    '<div style="text-align:center"><div class="qrbox"><canvas id="qrc"></canvas></div></div>'+
+    '<p class="am" style="text-align:center;word-break:break-all;font-weight:bold" id="qrurl"></p>'+
+    '<div style="text-align:center"><button class="btn" id="mOk">Fechar</button></div>';
+  var ok = url && drawQR($('#qrc'), url, px);
+  if (ok) $('#qrurl').textContent = url;
+  else { $('.qrbox').remove(); $('#qrurl').innerHTML = 'O QR code aparece quando o jogo é aberto pelo endereço publicado (GitHub Pages ou Vercel). Você também pode definir CONFIG.PUBLIC_URL no index.html.'; }
+  $('#modal').classList.remove('hidden'); $('#mOk').onclick = closeModal;
+}
+
+/* =========================================================================
+   Quiz de verificação (aba Conhecimento)
+   ========================================================================= */
+var QUIZ = [
+  {q:'Um DFA recebe a cadeia 0110. Quantos passos ele executa para decidir?',
+   o:['4 passos: um por símbolo; ele sempre para','Depende: ele pode entrar em loop','Infinitos passos','2 passos'], a:0,
+   e:'O DFA lê um símbolo por passo, sem voltar. Com |w| = 4 ele faz exatamente 4 passos e para. Por isso A_DFA é decidível.'},
+  {q:'Qual destes problemas é DECIDÍVEL?',
+   o:['A_DFA: o DFA B aceita a cadeia w?','A_TM: a máquina M aceita a cadeia w?','EQ_TM: duas máquinas de Turing reconhecem a mesma linguagem?','HALT: a máquina M para sobre w?'], a:0,
+   e:'Para A_DFA basta simular o DFA sobre w. Os outros três são indecidíveis (A_TM e HALT por diagonalização; EQ_TM por redução).'},
+  {q:'Como se decide se a linguagem de um DFA é vazia (E_DFA)?',
+   o:['Testando todas as cadeias possíveis, uma por uma','Fazendo uma busca em grafo a partir do estado inicial para ver se algum estado final é alcançável','Rodando o DFA só com a cadeia vazia','Não é possível: E_DFA é indecidível'], a:1,
+   e:'A busca em grafo visita um número finito de estados e sempre termina. Se nenhum estado final for alcançado, a linguagem é vazia. Testar todas as cadeias nunca terminaria.'},
+  {q:'O que diferencia uma linguagem decidível de uma apenas reconhecível?',
+   o:['Não há diferença','A decidível tem um algoritmo que sempre para; a reconhecível pode entrar em loop quando a resposta é NÃO','A reconhecível é sempre mais fácil de calcular','A decidível só existe para DFAs'], a:1,
+   e:'Decidível: o algoritmo sempre para, com SIM ou NÃO. Reconhecível: garante o SIM, mas pode ficar em loop quando a resposta é NÃO. Toda decidível é reconhecível, mas o contrário falha (A_TM).'},
+  {q:'Na prova do Problema da Parada, o que a máquina D faz quando roda sobre a sua própria descrição <D>?',
+   o:['Sempre para','Sempre entra em loop','Faz o oposto do que H previu para ela, gerando a contradição','Imprime o código de H'], a:2,
+   e:'Se H disser que D para, D entra em loop. Se H disser que D entra em loop, D para. H erra nos dois casos, logo H não pode existir.'},
+  {q:'O que o Teorema de Rice afirma?',
+   o:['Todo laço com limite fixo termina','Toda propriedade não trivial da linguagem de uma Máquina de Turing é indecidível','Toda gramática livre de contexto tem um decisor para equivalência','Toda máquina de Turing pode ser simulada por um DFA'], a:1,
+   e:'Propriedades como "a linguagem é vazia?" ou "reconhece a cadeia 1?", que algumas TMs têm e outras não, são indecidíveis em geral.'}
+];
+var quiz = null;
+function renderQuiz(){
+  if (!quiz) quiz = {i:0, score:0, done:false, order:QUIZ.map(function(q){ var idx=q.o.map(function(_,k){ return k; }); for (var a=idx.length-1;a>0;a--){ var b=(Math.random()*(a+1))|0, t=idx[a]; idx[a]=idx[b]; idx[b]=t; } return idx; })};
+  var box = $('#kmain .kpage'), h = '';
+  if (quiz.i >= QUIZ.length){
+    var msg = quiz.score === QUIZ.length ? 'Excelente! Você domina a ideia central de decidibilidade.' :
+              quiz.score >= 4 ? 'Muito bem! Revise os níveis do Conhecimento nas questões que errou.' :
+              'Vale revisar o Conhecimento e jogar mais um turno. Você chega lá!';
+    box.innerHTML = '<h3>Resultado</h3><div class="qscore">'+quiz.score+' / '+QUIZ.length+'</div><p style="text-align:center">'+msg+'</p>'+
+      '<div style="text-align:center"><button class="btn amber" id="qAgain">Refazer o quiz</button></div>';
+    $('#qAgain').onclick = function(){ quiz = null; renderQuiz(); };
+    return;
+  }
+  var q = QUIZ[quiz.i], ord = quiz.order[quiz.i];
+  h = '<span class="lvl">QUIZ</span><h3>Teste seus conhecimentos</h3><div class="qprog">Questão '+(quiz.i+1)+' de '+QUIZ.length+'</div><p><b>'+esc(q.q)+'</b></p>';
+  ord.forEach(function(k){ h += '<button class="qopt" data-k="'+k+'">'+esc(q.o[k])+'</button>'; });
+  h += '<div id="qfb"></div>';
+  box.innerHTML = h;
+  $$('.qopt', box).forEach(function(b){
+    b.onclick = function(){
+      if (quiz.done) return; quiz.done = true;
+      var k = +b.getAttribute('data-k'), good = k === q.a; if (good) quiz.score++;
+      $$('.qopt', box).forEach(function(o){ var kk = +o.getAttribute('data-k'); o.disabled = true; if (kk === q.a) o.classList.add('right'); else if (o === b) o.classList.add('wrong'); });
+      Snd.play(good ? 'ok' : 'bad');
+      $('#qfb').innerHTML = '<div class="qexp"><b>'+(good?'Correto! ':'Não foi dessa vez. ')+'</b>'+esc(q.e)+'</div>'+
+        '<button class="btn" id="qNext">'+(quiz.i+1 < QUIZ.length ? 'Próxima questão' : 'Ver resultado')+'</button>';
+      $('#qNext').onclick = function(){ quiz.i++; quiz.done = false; renderQuiz(); };
+    };
+  });
+}
+
+function openHow(){
+  $('#modalbox').innerHTML = '<h2>COMO JOGAR</h2>'+
+    '<p class="wh">Você é um <b>Inspetor de Algoritmos</b>. Cada ficha traz um autômato, um algoritmo ou um problema de decisão. Decida se ele <b>PARA / é DECIDÍVEL</b> ou se <b>ENTRA EM LOOP / é INDECIDÍVEL</b> e aplique o carimbo.</p>'+
+    '<ul><li><b>Carimbo verde</b> [1]: DECIDÍVEL / PARA.</li><li><b>Carimbo vermelho</b> [2]: LOOP / INDECIDÍVEL.</li>'+
+    '<li><b>Manual do Inspetor</b>: abas com as regras de DFAs, loops, CFGs e do Teorema de Turing. Consulte à vontade.</li>'+
+    '<li><b>Dica</b> [H]: um empurrãozinho (custa 20 créditos no turno clássico).</li>'+
+    '<li><b>Turno clássico</b>: 10 minutos; acerto +100 (com bônus de combo), erro -50 e uma infração; 3 infrações = demissão.</li>'+
+    '<li><b>Modo apresentação</b>: sem timer e sem demissão; a plateia vota em PARA ou LOOP e ganha pontos quando a maioria acerta.</li></ul>'+
+    '<p class="am"><b>Atalhos:</b> <kbd>1</kbd>/<kbd>2</kbd> carimbos &middot; <kbd>H</kbd> dica &middot; <kbd>&larr;</kbd><kbd>&rarr;</kbd> abas do manual &middot; <kbd>M</kbd> som &middot; <kbd>F</kbd> tela cheia &middot; <kbd>Q</kbd> QR code &middot; <kbd>Esc</kbd><kbd>Esc</kbd> menu. No celular, use os botões.</p>'+
+    '<p class="am"><b>Sobre este protótipo:</b> é uma proposta de gamificação para o ensino de Decidibilidade (Teoria da Computação). Ainda não foi validada com usuários. Para estudar o conteúdo, abra <b>Conhecimento</b> no menu.</p>'+
+    '<div style="text-align:center"><button class="btn" id="mOk">Entendi</button></div>';
+  $('#modal').classList.remove('hidden'); $('#mOk').onclick = closeModal;
+}
+function closeModal(){ $('#modal').classList.add('hidden'); }
+$('#modal').addEventListener('click', function(e){ if (e.target === $('#modal')) closeModal(); });
+
+/* =========================================================================
+   Eventos
+   ========================================================================= */
+$('#bClassic').onclick = function(){ newGame('classic'); };
+$('#bPresent').onclick = function(){ newGame('present'); };
+$('#bKnow').onclick = function(){ openKnow('title'); };
+$('#bHow').onclick = openHow;
+$('#bQR').onclick = openQR;
+$('#bFeed').onclick = function(){ window.open(CONFIG.FEEDBACK_URL, '_blank', 'noopener'); };
+$('#bHalt').onclick = function(){ stamp('halt'); };
+$('#bLoop').onclick = function(){ stamp('loop'); };
+
+document.addEventListener('click', function(e){
+  var b = e.target.closest && e.target.closest('button'); if (b && b.id !== 'dfaRun') b.blur();
+});
+
+document.addEventListener('keydown', function(e){
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  var tag = (e.target && e.target.tagName) || '';
+  if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+  var k = e.key, kl = k.length === 1 ? k.toLowerCase() : k, confirmKey = (k === 'Enter' || k === ' ');
+  if (!$('#modal').classList.contains('hidden')){ if (k === 'Escape' || k === 'Enter') closeModal(); return; }
+  if (kl === 'm'){ toggleSound(); return; }
+  if (kl === 'f' && G.state !== 'paradox'){ toggleFull(); return; }
+  var st = G.state;
+  if (st === 'title'){
+    if (k === 'Enter'){ e.preventDefault(); newGame('classic'); }
+    else if (kl === 'p') newGame('present');
+    else if (kl === 't'){ G.presFull = !G.presFull; Snd.play('click'); renderTitle(); }
+    else if (kl === 'c') openKnow('title');
+    else if (kl === 'i') openHow();
+    else if (kl === 'q') openQR();
+  } else if (st === 'know'){
+    if (k === 'Escape') leaveKnow();
+  } else if (st === 'play'){
+    if (k === 'Escape'){
+      if (G.escWarn > Date.now()){ G.escWarn = 0; goTitle(); }
+      else { G.escWarn = Date.now() + 2000; toast('Pressione Esc de novo para voltar ao menu', 1800); }
+    }
+    else if (k === 'ArrowLeft'){ G.tab = (G.tab + 3) % 4; renderTabs(); }
+    else if (k === 'ArrowRight'){ G.tab = (G.tab + 1) % 4; renderTabs(); }
+    else if (kl === 'h') toggleHint();
+    else if (G.mode === 'present' && kl === 'q') openQR();
+    else if (k === 'PageDown'){ e.preventDefault(); goto(1); }
+    else if (k === 'PageUp'){ e.preventDefault(); goto(-1); }
+    else if (G.mode === 'present' && kl === 'a') addVote('halt');
+    else if (G.mode === 'present' && kl === 'd') addVote('loop');
+    else if (G.mode === 'present' && kl === 's'){ G.votes = {halt:0,loop:0}; Snd.play('click'); renderPanel(); }
+    else if (G.mode === 'present' && G.phase === 'idle' && confirmKey){ e.preventDefault(); startVote(); }
+    else if (G.phase === 'idle'){
+      if (k === '1' || kl === 'v') stamp('halt'); else if (k === '2' || kl === 'l') stamp('loop');
+    }
+    else if (G.phase === 'feedback' && confirmKey){ e.preventDefault(); advance(); }
+  } else if (st === 'end'){
+    if (k === 'Escape') goTitle();
+    else if (k === 'ArrowLeft' && G.endPage > 0){ G.endPage--; renderEnd(); }
+    else if (confirmKey || k === 'ArrowRight'){
+      e.preventDefault();
+      if (G.endPage < 2){ G.endPage++; Snd.play('click'); renderEnd(); } else if (confirmKey) newGame();
+    } else if (kl === 'r') newGame();
+  } else if (st === 'fired'){
+    if (confirmKey || kl === 'r'){ e.preventDefault(); newGame(); } else if (k === 'Escape') goTitle();
+  }
+});
+
+/* Relógio: timer do turno clássico e cronômetro de votação */
+var lastTick = performance.now();
+setInterval(function(){
+  var now = performance.now(), dt = Math.min(.5,(now-lastTick)/1000); lastTick = now;
+  if (G.state !== 'play') return;
+  if (G.mode === 'classic' && G.phase !== 'feedback'){
+    G.timeLeft -= dt; G.timeUsed += dt;
+    if (G.timeLeft <= 0){ G.timeLeft = 0; fired('TEMPO ESGOTADO: o turno terminou antes de você concluir as fichas.'); return; }
+    renderTime();
+  }
+  if (G.voteT > 0 && G.phase === 'idle'){
+    var before = Math.ceil(G.voteT); G.voteT -= dt;
+    if (G.voteT <= 0){ G.voteT = 0; Snd.play('start'); } else if (Math.ceil(G.voteT) !== before) Snd.play('tick');
+    renderPanel();
+  }
+}, 100);
+
+renderTitle();
+
+/* Exposto só para testes automatizados */
+window.__TP = { G:G, CASES:CASES, drawQR:drawQR, QR:QR, CONFIG:CONFIG };
+})();
+</script>
+</body>
+</html>
