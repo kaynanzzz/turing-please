@@ -5,11 +5,9 @@
 > Você é um Inspetor de Algoritmos. Fichas com autômatos, algoritmos e problemas de decisão chegam à sua mesa.
 > Para cada uma, aplique o carimbo certo: **DECIDÍVEL / PARA** (verde) ou **LOOP / INDECIDÍVEL** (vermelho).
 
-[![Jogar](https://img.shields.io/badge/jogar-no%20navegador-60ff82?style=for-the-badge)](https://SEU-USUARIO.github.io/turing-please/)
+[![Jogar](https://img.shields.io/badge/jogar-no%20navegador-60ff82?style=for-the-badge)](https://kaynanzzz.github.io/turing-please/)
 ![Protótipo](https://img.shields.io/badge/status-prot%C3%B3tipo%20v0.1-f0be50?style=for-the-badge)
 ![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-blue?style=for-the-badge)
-
-> **Aviso:** o endereço acima é um modelo. Depois de publicar o jogo (veja [Como publicar](#como-publicar)), troque `SEU-USUARIO` pelo seu usuário do GitHub.
 
 <p align="center">
   <img src="docs/img/01-tela-inicial.png" alt="Tela inicial do jogo" width="780">
@@ -150,7 +148,18 @@ Veja o [GDD](docs/GDD.md) para o detalhamento do design do jogo.
 
 Material da disciplina (pasta *Referenciais* do grupo): Castro (2015); Correia (2009); Costa e Goveia (2021); Divério e Menezes (1999); Garcia e Haeusler (2017); Menezes (2000); Oliveira e Pinto (2018); Sipser (2005); Spiner (2007); Vieira (2004).
 
-> **TODO (grupo):** completar título, edição e editora de cada obra a partir dos PDFs.
+Material da disciplina (pasta *Referenciais* do grupo):
+
+- CASTRO, Leandro Nunes de Castro. **Fundamentos Teóricos da Computação**. São Paulo: Universidade Presbiteriana Mackenzie, 2015.
+- CORREIA, António Dourado Pereira Correia. **Teoria da Computação**. Coimbra: Departamento de Engenharia Informática / FCT – Universidade de Coimbra, 2009.
+- COSTA, José Félix Costa, Paula Gouveia. **Elementos de Teoria da Computação**: Folhas da disciplina de ETC. Lisboa: Universidade de Lisboa, 2021.
+- DIVÉRIO, Tiarajú Asmuz Diverio, Paulo Blauth Menezes. **Teoria da computação**: Máquinas universais e computabilidade. 1. ed. Porto Alegre: Instituto de Informática da UFRGS / Editora Sagra Luzzatto, 1999.
+- GARCIA, Alex de Vasconcellos Garcia, Edward Hermann Haeusler. **Linguagens formais e autômatos**. Londrina: Editora e Distribuidora Educacional S.A, 2017.
+- MENEZES, Paulo Fernando Blauth Menezes. **Linguagens formais e autômatos**. 3. ed. Porto Alegre: Instituto de Informática da UFRGS / Editora Sagra Luzzatto, 2000.
+- OLIVEIRA, Jayme Luiz Szwarcfiter (com programas Python por Fabiano S. Oliveira, Paulo E. D. Pinto. **Teoria computacional de grafos**: Os algoritmos. 1. ed. Rio de Janeiro: Elsevier, 2018.
+- SIPSER, Michael. **Uma Introdução à Teoria da Computação**. PWS Publishing Company (orig. 1997 / trad, 2005.
+- SIPSER, Michael. **Introdução à Teoria da Computação**. Trad. da 2. ed. norte-americana. São Paulo: Cengage Learning, 2007.
+- VIEIRA, Newton José Vieira. **Linguagens e Máquinas**: Uma Introdução aos Fundamentos da Computação. Belo Horizonte: Departamento de Ciência da Computação / ICEx – UFMG, 2004.
 
 Obras clássicas citadas no jogo:
 
@@ -163,7 +172,8 @@ Obras clássicas citadas no jogo:
 
 Grupo 5 (Decidibilidade) — Seminário de Teoria da Computação, UNIFAP.
 
-> **TODO (grupo):** listar os nomes dos integrantes e a orientação/disciplina.
+Grupo 5 (Decidibilidade) — Seminário de Teoria da Computação, UNIFAP.
+Integrantes: Gustavo Maciel, Vinicius Santos, Mickael Lopes, Fernando Gomes e .
 
 ## Licença
 
