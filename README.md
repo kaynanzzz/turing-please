@@ -173,7 +173,7 @@ Obras clássicas citadas no jogo:
 Grupo 5 (Decidibilidade) — Seminário de Teoria da Computação, UNIFAP.
 
 Grupo 5 (Decidibilidade) — Seminário de Teoria da Computação, UNIFAP.
-Integrantes: Gustavo Maciel, Vinicius Santos, Mickael Lopes, Fernando Gomes e .
+Integrantes: Gustavo Maciel, Vinicius Santos, Mickael Lopes, Fernando Gomes e Vitória Ataide.
 
 ## Licença
 
