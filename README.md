@@ -5,11 +5,10 @@
 > Você é um Inspetor de Algoritmos. Fichas com autômatos, algoritmos e problemas de decisão chegam à sua mesa.
 > Para cada uma, aplique o carimbo certo: **DECIDÍVEL / PARA** (verde) ou **LOOP / INDECIDÍVEL** (vermelho).
  
-[![Jogar](https://img.shields.io/badge/jogar-no%20navegador-60ff82?style=for-the-badge)](https://SEU-USUARIO.github.io/turing-please/)
+[![Jogar](https://img.shields.io/badge/jogar-no%20navegador-60ff82?style=for-the-badge)](https://kaynanzzz.github.io/turing-please/)
 ![Protótipo](https://img.shields.io/badge/status-prot%C3%B3tipo%20v0.1-f0be50?style=for-the-badge)
 ![Licença](https://img.shields.io/badge/licen%C3%A7a-MIT-blue?style=for-the-badge)
  
-> **Aviso:** o endereço acima é um modelo. Depois de publicar o jogo (veja [Como publicar](#como-publicar)), troque `SEU-USUARIO` pelo seu usuário do GitHub.
  
 <p align="center">
   <img src="docs/img/01-tela-inicial.png" alt="Tela inicial do jogo" width="780">
@@ -95,22 +94,10 @@ python turing_please.py
  
 No Windows, se `pip` não for reconhecido, use `py -m pip install pygame` e `py turing_please.py`.
  
-## Como publicar
- 
-### GitHub Pages (gratuito)
- 
-1. Envie este repositório ao GitHub.
-2. Em **Settings → Pages**, selecione **Deploy from a branch**, branch `main`, pasta `/ (root)`.
-3. Após cerca de 1 minuto, o jogo estará em `https://SEU-USUARIO.github.io/NOME-DO-REPOSITORIO/`.
- 
-### Vercel (alternativa)
- 
-Em [vercel.com](https://vercel.com), clique em **Add New → Project**, importe o repositório e faça o deploy (nenhuma configuração é necessária).
- 
-### QR code e formulário de avaliação
+## Configuração (opcional)
  
 - **QR code:** o próprio jogo gera o QR code do endereço aberto (menu inicial → *Jogar no celular*, ou tecla `Q`). Funciona sem biblioteca externa.
-- **Formulário de avaliação (opcional):** no começo do script de `index.html` há um bloco de configuração:
+- **Formulário de avaliação:** no começo do script de `index.html` há um bloco de configuração:
  
 ```js
 var CONFIG = { PUBLIC_URL: '', FEEDBACK_URL: '' };
@@ -170,9 +157,9 @@ Obras clássicas citadas no jogo:
  
 ## Autoria
  
-Grupo 5 (Decidibilidade) — Seminário de Teoria da Computação, UNIFAP.
+Grupo 5 (Decidibilidade) — I Seminário Temático de Teoria da Computação, UNIFAP.
  
-> **TODO (grupo):** listar os nomes dos integrantes e a orientação/disciplina.
+Integrantes: Gustavo Maciel, Vinicius Santos, Mickael Lopes, Fernando Gomes e Vitória Ataide.
  
 ## Licença
  
