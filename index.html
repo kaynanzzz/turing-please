@@ -223,7 +223,10 @@ h1.logo{margin:6px 0 4px;font-size:clamp(34px,8vw,72px);color:var(--phos);letter
 .ex b.t{color:var(--green)}
 .warn{display:block;background:#f6e0d6;border-left:5px solid var(--red);padding:8px 12px;margin:8px 0;font-size:14px}
 .lvl{display:inline-block;background:var(--ink);color:var(--paper);padding:1px 8px;font-size:12px;border-radius:3px;margin-bottom:6px}
-.kpage table{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}
+.kpage table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:13px;margin:8px 0}
+.kpage td,.kpage th{overflow-wrap:anywhere;word-break:break-word;hyphens:auto}
+.kpage th:nth-child(1){width:27%}.kpage th:nth-child(2){width:43%}.kpage th:nth-child(3){width:30%}
+@media(max-width:560px){.kpage table{font-size:11.5px;letter-spacing:0}.kpage th,.kpage td{padding:4px 4px}}
 .kpage th,.kpage td{border:1px solid var(--ink);padding:5px 7px;text-align:left;vertical-align:top}
 .kpage th{background:#cbb98a}
 .dfademo svg{max-width:420px;width:100%;display:block;margin:6px 0}
@@ -1092,10 +1095,7 @@ var KNOW = [
  {id:'refs', nav:'Referências', html:
   '<h3>Referências</h3>'+
   '<h4>Material da disciplina</h4><ul class="refs">'+
-  '<li>CASTRO (2015).</li><li>CORREIA (2009).</li><li>COSTA; GOVEIA (2021).</li><li>DIVÉRIO; MENEZES (1999).</li>'+
-  '<li>GARCIA; HAEUSLER (2017).</li><li>MENEZES (2000).</li><li>OLIVEIRA; PINTO (2018).</li>'+
-  '<li>SIPSER (2005).</li><li>SPINER (2007).</li><li>VIEIRA (2004).</li></ul>'+
-  '<span class="warn">Atenção, grupo: aqui constam apenas autor e ano, conforme os nomes dos arquivos da pasta "Referenciais". Complete título, edição e editora de cada obra a partir dos PDFs antes da entrega.</span>'+
+  '<li>CASTRO, Leandro Nunes de. <i>Fundamentos teóricos da computação</i>. São Paulo: Universidade Presbiteriana Mackenzie, 2015. Material didático da disciplina.</li><li>CORREIA, António Dourado Pereira. <i>Teoria da computação</i>. Coimbra: Departamento de Engenharia Informática, Faculdade de Ciências e Tecnologia, Universidade de Coimbra, 2009. Texto de apoio.</li><li>COSTA, José Félix; GOUVEIA, Paula. <i>Elementos de teoria da computação</i>. Lisboa: Universidade de Lisboa, 2021. Folhas da disciplina.</li><li>DIVERIO, Tiarajú Asmuz; MENEZES, Paulo Blauth. <i>Teoria da computação</i>: máquinas universais e computabilidade. Porto Alegre: Instituto de Informática da UFRGS: Sagra Luzzatto, 1999. (Série Livros Didáticos, n. 5).</li><li>GARCIA, Alex de Vasconcellos; HAEUSLER, Edward Hermann. <i>Linguagens formais e autômatos</i>. Londrina: Editora e Distribuidora Educacional, 2017.</li><li>MENEZES, Paulo Blauth. <i>Linguagens formais e autômatos</i>. 3. ed. Porto Alegre: Instituto de Informática da UFRGS: Sagra Luzzatto, 2000. (Série Livros Didáticos, n. 3).</li><li>SIPSER, Michael. <i>Uma introdução à teoria da computação</i>. Versão parcial de 11 fev. 2005. Tradução de Ruy J. G. B. de Queiroz. Original: <i>Introduction to the Theory of Computation</i>. PWS, 1997.</li><li>SIPSER, Michael. <i>Introdução à teoria da computação</i>. Tradução da 2. ed. norte-americana. São Paulo: Cengage Learning, 2007.</li><li>SZWARCFITER, Jayme Luiz. <i>Teoria computacional de grafos</i>: os algoritmos. Com programas em Python de Fabiano S. Oliveira e Paulo E. D. Pinto. 1. ed. Rio de Janeiro: Elsevier, 2018.</li><li>VIEIRA, Newton José. <i>Linguagens e máquinas</i>: uma introdução aos fundamentos da computação. Belo Horizonte: Departamento de Ciência da Computação, UFMG, 2004.</li></ul>'+
   '<h4>Obras clássicas citadas no texto</h4><ul class="refs">'+
   '<li>SIPSER, Michael. <i>Introduction to the Theory of Computation</i>. 3rd ed. Cengage Learning, 2012.</li>'+
   '<li>HOPCROFT, John E.; MOTWANI, Rajeev; ULLMAN, Jeffrey D. <i>Introduction to Automata Theory, Languages, and Computation</i>. 3rd ed. Pearson, 2006.</li>'+
@@ -1115,7 +1115,7 @@ function renderKnow(){
     nav.appendChild(b);
   });
   var cur = KNOW.filter(function(k){ return k.id === G.knowTab; })[0] || KNOW[1];
-  var foot = /^t\d$/.test(cur.id) ? '<p class="fine" style="color:#6e5a30;font-size:12px;margin-top:14px">Base teórica: Sipser (2005) e demais obras da disciplina. Veja a aba Referências.</p>' : '';
+  var foot = /^t\d$/.test(cur.id) ? '<p class="fine" style="color:#6e5a30;font-size:12px;margin-top:14px">Base teórica: Sipser (2007) e demais obras da disciplina. Veja a aba Referências.</p>' : '';
   $('#kmain').innerHTML = '<div class="kpage">'+cur.html+foot+'</div>';
   $('#kmain').scrollTop = 0;
   if (cur.id === 'pre3') setupDFADemo();
